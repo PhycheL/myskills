@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>表单新版本发布流程</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>表单新版本发布流程</h1>
+<div class="figure" data-type="activity" style="width:694px;height:823px">
+<div class="ln" data-edge="g-__pool" style="left:9.5px;top:9.5px;width:675px;height:1px"></div>
+<div class="ln" data-edge="g-__pool" style="left:9.5px;top:812.5px;width:675px;height:1px"></div>
+<div class="ln" data-edge="g-__pool" style="left:9.5px;top:10px;width:1px;height:803px"></div>
+<div class="ln" data-edge="g-__pool" style="left:683.5px;top:10px;width:1px;height:803px"></div>
+<div class="ln" data-edge="lane-head" style="left:10px;top:35.5px;width:674px;height:1px"></div>
+<div class="ln" data-edge="lane-182" style="left:181.5px;top:10px;width:1px;height:803px"></div>
+<div class="ln" data-edge="lane-356" style="left:355.5px;top:10px;width:1px;height:803px"></div>
+<div class="ttl" style="left:52px;top:14px;width:89px;height:18px;text-align:center"><div class="tl t14 b">表单设计人员</div></div>
+<div class="ttl" style="left:239px;top:14px;width:60px;height:18px;text-align:center"><div class="tl t14 b">前端界面</div></div>
+<div class="ttl" style="left:476px;top:14px;width:89px;height:18px;text-align:center"><div class="tl t14 b">表单管理服务</div></div>
+<div class="node dot" data-id="start" style="left:84px;top:50px;width:20px;height:20px"></div>
+<div class="node round" data-id="pick" style="left:24px;top:100px;width:140px;height:56px"><div class="tl t15">选择表单</div><div class="tl t15">点“发布新版本”</div></div>
+<div class="node round" data-id="diff" style="left:200px;top:186px;width:138px;height:56px"><div class="tl t15">展示与上一版本</div><div class="tl t15">的差异</div></div>
+<div class="node" data-id="confirm" style="left:76px;top:274px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node" data-id="cancel_end" style="left:82px;top:348px;width:24px;height:24px;border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>
+<div class="node round" data-id="submit" style="left:200px;top:342px;width:138px;height:36px"><div class="tl t15">提交发布请求</div></div>
+<div class="node round" data-id="check" style="left:374px;top:408px;width:138px;height:36px"><div class="tl t15">校验字段与长度</div></div>
+<div class="node" data-id="passed" style="left:425px;top:476px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="save" style="left:374px;top:553px;width:138px;height:56px"><div class="tl t15">生成新版本号</div><div class="tl t15">保存版本快照</div></div>
+<div class="node round" data-id="errors" style="left:548px;top:563px;width:122px;height:36px"><div class="tl t15">汇总错误清单</div></div>
+<div class="node" data-id="merge" style="left:425px;top:641px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="show" style="left:200px;top:709px;width:138px;height:36px"><div class="tl t15">显示发布结果</div></div>
+<div class="node" data-id="done" style="left:257px;top:775px;width:24px;height:24px;border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>
+<div class="ln" data-edge="e0" style="left:93.5px;top:70px;width:1px;height:21px"></div>
+<div class="ah" style="left:89.5px;top:90px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e1" style="left:93.5px;top:156px;width:1px;height:15.5px"></div><div class="ln" data-edge="e1" style="left:93.5px;top:170.5px;width:176px;height:1px"></div><div class="ln" data-edge="e1" style="left:268.5px;top:170.5px;width:1px;height:6.5px"></div>
+<div class="ah" style="left:264.5px;top:176px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e2" style="left:268.5px;top:242px;width:1px;height:15.5px"></div><div class="ln" data-edge="e2" style="left:93.5px;top:256.5px;width:176px;height:1px"></div><div class="ln" data-edge="e2" style="left:93.5px;top:256.5px;width:1px;height:8.5px"></div>
+<div class="ah" style="left:89.5px;top:264px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e3" style="left:112px;top:291.5px;width:157.5px;height:1px"></div><div class="ln" data-edge="e3" style="left:268.5px;top:291.5px;width:1px;height:41.5px"></div>
+<div class="ah" style="left:264.5px;top:332px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:190px;top:270px;width:70px;height:18px;text-align:center"><div class="tl t14">[确认发布]</div></div>
+<div class="ln" data-edge="e4" style="left:93.5px;top:310px;width:1px;height:29px"></div>
+<div class="ah" style="left:89.5px;top:338px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:99px;top:316px;width:41px;height:18px;text-align:center"><div class="tl t14">[取消]</div></div>
+<div class="ln" data-edge="e5" style="left:268.5px;top:378px;width:1px;height:15.5px"></div><div class="ln" data-edge="e5" style="left:268.5px;top:392.5px;width:175px;height:1px"></div><div class="ln" data-edge="e5" style="left:442.5px;top:392.5px;width:1px;height:6.5px"></div>
+<div class="ah" style="left:438.5px;top:398px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e6" style="left:442.5px;top:444px;width:1px;height:23px"></div>
+<div class="ah" style="left:438.5px;top:466px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e7" style="left:442.5px;top:512px;width:1px;height:32px"></div>
+<div class="ah" style="left:438.5px;top:543px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:448px;top:518px;width:41px;height:18px;text-align:center"><div class="tl t14">[通过]</div></div>
+<div class="ln" data-edge="e8" style="left:461px;top:493.5px;width:148.5px;height:1px"></div><div class="ln" data-edge="e8" style="left:608.5px;top:493.5px;width:1px;height:60.5px"></div>
+<div class="ah" style="left:604.5px;top:553px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:467px;top:472px;width:55px;height:18px;text-align:center"><div class="tl t14">[不通过]</div></div>
+<div class="ln" data-edge="e9" style="left:442.5px;top:609px;width:1px;height:23px"></div>
+<div class="ah" style="left:438.5px;top:631px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e10" style="left:608.5px;top:599px;width:1px;height:60.5px"></div><div class="ln" data-edge="e10" style="left:470px;top:658.5px;width:139.5px;height:1px"></div>
+<div class="ah" style="left:461px;top:654.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ln" data-edge="e11" style="left:442.5px;top:677px;width:1px;height:17.5px"></div><div class="ln" data-edge="e11" style="left:268.5px;top:693.5px;width:175px;height:1px"></div><div class="ln" data-edge="e11" style="left:268.5px;top:693.5px;width:1px;height:6.5px"></div>
+<div class="ah" style="left:264.5px;top:699px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ln" data-edge="e12" style="left:268.5px;top:745px;width:1px;height:21px"></div>
+<div class="ah" style="left:264.5px;top:765px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+</div>
+</body>
+</html>

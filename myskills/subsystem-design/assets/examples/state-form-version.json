@@ -1,0 +1,26 @@
+{
+  "type": "state",
+  "title": "表单版本的状态",
+  "nodes": [
+    { "id": "init", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "draft", "text": "草稿", "activity": "编辑时自动保存", "row": 2, "col": 1 },
+    { "id": "route", "kind": "choice", "row": 2, "col": 2 },
+    { "id": "review", "text": "待审核", "row": 2, "col": 3 },
+    { "id": "published", "text": "已发布", "row": 3, "col": 3 },
+    { "id": "superseded", "text": "已被取代", "row": 4, "col": 3 },
+    { "id": "archived", "text": "已归档", "row": 4, "col": 2 },
+    { "id": "end", "kind": "final", "row": 4, "col": 1 }
+  ],
+  "edges": [
+    { "from": "init", "to": "draft", "label": "新建表单" },
+    { "from": "draft", "to": "route", "label": "提交审核" },
+    { "from": "route", "to": "review", "label": "[字段完整]" },
+    { "from": "route", "to": "draft", "label": "[有缺漏]" },
+    { "from": "review", "to": "draft", "label": "退回修改" },
+    { "from": "review", "to": "published", "label": "审核通过" },
+    { "from": "published", "to": "published", "label": "修改说明\n[不改字段]" },
+    { "from": "published", "to": "superseded", "label": "发布了新版本" },
+    { "from": "superseded", "to": "archived", "label": "超过保留期" },
+    { "from": "archived", "to": "end" }
+  ]
+}

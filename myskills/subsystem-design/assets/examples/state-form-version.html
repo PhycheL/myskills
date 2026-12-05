@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>表单版本的状态</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  /* 页面标题不属于图，截图只截 .figure */
+  h1 { font-size: 18px; font-weight: 400; margin: 0 0 16px; }
+  .figure { position: relative; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px; line-height: 18px; overflow: hidden; }
+  .figure div { position: absolute; }
+  /* 线：实线为黑底细条，虚线为重复渐变 */
+  .figure .ln { background: #000; }
+  .figure .ln.dh { background: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 9px); }
+  .figure .ln.dv { background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 9px); }
+  .figure .sl { height: 1px; background: #000; transform-origin: 0 50%; }
+  .figure .ah { width: 0; height: 0; border-style: solid; border-color: transparent; }
+  /* 节点、标签与其中的文字行 */
+  .figure .node { border: 1px solid #000; background: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; }
+  .figure .node div, .figure .lbl div, .figure .ttl div { position: static; }
+  .figure .lbl, .figure .ttl { background: #fff; white-space: nowrap; }
+  .figure .tl { white-space: nowrap; }
+  .figure .t15 { font-size: 15px; line-height: 20px; }
+  .figure .t14 { font-size: 14px; line-height: 18px; }
+  .figure .b { font-weight: 700; }
+  .figure .round { border-radius: 10px; }
+  .figure .dot { border-radius: 50%; background: #000; }
+</style>
+</head>
+<body>
+<h1>表单版本的状态</h1>
+<div class="figure" data-type="state" style="width:606px;height:322px">
+<div class="node dot" data-id="init" style="left:65px;top:10px;width:20px;height:20px"></div>
+<div class="node round" data-id="draft" style="left:10px;top:76px;width:130px;height:64px;justify-content:flex-start"><div style="padding:7px 12px 6px"><div class="tl t15">草稿</div></div><div style="align-self:stretch;border-top:1px solid #000;padding:3px 10px 4px;flex:1;display:flex;flex-direction:column;justify-content:center"><div class="tl t14">编辑时自动保存</div></div></div>
+<div class="node" data-id="route" style="left:232px;top:90px;width:36px;height:36px;border:none;background:transparent"><div style="width:25.46px;height:25.46px;border:1px solid #000;background:#fff;transform:rotate(45deg)"></div></div>
+<div class="node round" data-id="review" style="left:398px;top:90px;width:100px;height:36px"><div class="tl t15">待审核</div></div>
+<div class="node round" data-id="published" style="left:398px;top:188px;width:100px;height:36px"><div class="tl t15">已发布</div></div>
+<div class="node round" data-id="superseded" style="left:398px;top:274px;width:100px;height:36px"><div class="tl t15">已被取代</div></div>
+<div class="node round" data-id="archived" style="left:200px;top:274px;width:100px;height:36px"><div class="tl t15">已归档</div></div>
+<div class="node" data-id="end" style="left:63px;top:280px;width:24px;height:24px;border-radius:50%"><div class="dot" style="width:12px;height:12px"></div></div>
+<div class="ln" data-edge="e0" style="left:74.5px;top:30px;width:1px;height:37px"></div>
+<div class="ah" style="left:70.5px;top:66px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:11px;top:44px;width:60px;height:18px;text-align:center"><div class="tl t14">新建表单</div></div>
+<div class="ln" data-edge="e1" style="left:140px;top:107.5px;width:83px;height:1px"></div>
+<div class="ah" style="left:222px;top:103.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:156px;top:86px;width:60px;height:18px;text-align:center"><div class="tl t14">提交审核</div></div>
+<div class="ln" data-edge="e2" style="left:268px;top:107.5px;width:121px;height:1px"></div>
+<div class="ah" style="left:388px;top:103.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:298px;top:86px;width:70px;height:18px;text-align:center"><div class="tl t14">[字段完整]</div></div>
+<div class="ln" data-edge="e3" style="left:249.5px;top:126px;width:1px;height:37.5px"></div><div class="ln" data-edge="e3" style="left:74.5px;top:162.5px;width:176px;height:1px"></div><div class="ln" data-edge="e3" style="left:74.5px;top:149px;width:1px;height:14.5px"></div>
+<div class="ah" style="left:70.5px;top:140px;border-width:0;border-bottom:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:147px;top:141px;width:55px;height:18px;text-align:center"><div class="tl t14">[有缺漏]</div></div>
+<div class="ln" data-edge="e4" style="left:447.5px;top:52.5px;width:1px;height:37.5px"></div><div class="ln" data-edge="e4" style="left:84.5px;top:52.5px;width:364px;height:1px"></div><div class="ln" data-edge="e4" style="left:84.5px;top:52.5px;width:1px;height:14.5px"></div>
+<div class="ah" style="left:80.5px;top:66px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:237px;top:31px;width:60px;height:18px;text-align:center"><div class="tl t14">退回修改</div></div>
+<div class="ln" data-edge="e5" style="left:437.5px;top:126px;width:1px;height:53px"></div>
+<div class="ah" style="left:433.5px;top:178px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:443px;top:140px;width:60px;height:18px;text-align:center"><div class="tl t14">审核通过</div></div>
+<div class="ln" data-edge="e6" style="left:498px;top:196.5px;width:12.5px;height:1px"></div><div class="ln" data-edge="e6" style="left:509.5px;top:162.5px;width:1px;height:35px"></div><div class="ln" data-edge="e6" style="left:479.5px;top:162.5px;width:31px;height:1px"></div><div class="ln" data-edge="e6" style="left:479.5px;top:162.5px;width:1px;height:16.5px"></div>
+<div class="ah" style="left:475.5px;top:178px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:515px;top:162px;width:70px;height:36px;text-align:center"><div class="tl t14">修改说明</div><div class="tl t14">[不改字段]</div></div>
+<div class="ln" data-edge="e7" style="left:447.5px;top:224px;width:1px;height:41px"></div>
+<div class="ah" style="left:443.5px;top:264px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:453px;top:240px;width:89px;height:18px;text-align:center"><div class="tl t14">发布了新版本</div></div>
+<div class="ln" data-edge="e8" style="left:309px;top:291.5px;width:89px;height:1px"></div>
+<div class="ah" style="left:300px;top:287.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:318px;top:270px;width:75px;height:18px;text-align:center"><div class="tl t14">超过保留期</div></div>
+<div class="ln" data-edge="e9" style="left:96px;top:291.5px;width:104px;height:1px"></div>
+<div class="ah" style="left:87px;top:287.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+</div>
+</body>
+</html>

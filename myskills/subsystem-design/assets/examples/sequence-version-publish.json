@@ -1,0 +1,42 @@
+{
+  "type": "sequence",
+  "title": "表单新版本发布的交互",
+  "autonumber": true,
+  "participants": [
+    { "id": "designer", "name": "表单设计人员", "kind": "actor" },
+    { "id": "ui", "name": "前端界面" },
+    { "id": "form", "name": "表单管理服务" },
+    { "id": "version", "name": "版本服务" },
+    { "id": "db", "name": "表单数据库", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "designer", "to": "ui", "text": "选择表单\n点“发布新版本”" },
+    { "from": "ui", "to": "form", "text": "提交发布请求" },
+    { "from": "form", "to": "form", "text": "校验字段与长度" },
+    {
+      "fragment": "alt",
+      "branches": [
+        {
+          "guard": "校验通过",
+          "messages": [
+            { "from": "form", "to": "version", "text": "申请新版本号" },
+            { "from": "version", "to": "db", "text": "读取上一版本" },
+            { "from": "db", "to": "version", "text": "上一版本内容", "kind": "return" },
+            { "from": "version", "to": "version", "text": "比对两版差异" },
+            { "note": "版本号按“主.次”递增，\n字段有删改时升主版本", "over": ["version"] },
+            { "from": "version", "to": "db", "text": "保存版本快照" },
+            { "from": "version", "to": "form", "text": "新版本号", "kind": "return" },
+            { "from": "form", "to": "ui", "text": "发布成功", "kind": "return" }
+          ]
+        },
+        {
+          "guard": "校验不通过",
+          "messages": [
+            { "from": "form", "to": "ui", "text": "错误清单", "kind": "return" }
+          ]
+        }
+      ]
+    },
+    { "from": "ui", "to": "designer", "text": "显示发布结果", "kind": "return" }
+  ]
+}

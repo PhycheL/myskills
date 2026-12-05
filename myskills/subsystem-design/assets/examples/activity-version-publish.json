@@ -1,0 +1,39 @@
+{
+  "type": "activity",
+  "title": "表单新版本发布流程",
+  "lanes": [
+    { "name": "表单设计人员" },
+    { "name": "前端界面" },
+    { "name": "表单管理服务", "cols": 2 }
+  ],
+  "nodes": [
+    { "id": "start", "kind": "initial", "row": 1, "col": 1 },
+    { "id": "pick", "text": "选择表单\n点“发布新版本”", "row": 2, "col": 1 },
+    { "id": "diff", "text": "展示与上一版本\n的差异", "row": 3, "col": 2 },
+    { "id": "confirm", "kind": "decision", "row": 4, "col": 1 },
+    { "id": "cancel_end", "kind": "final", "row": 5, "col": 1 },
+    { "id": "submit", "text": "提交发布请求", "row": 5, "col": 2 },
+    { "id": "check", "text": "校验字段与长度", "row": 6, "col": 3 },
+    { "id": "passed", "kind": "decision", "row": 7, "col": 3 },
+    { "id": "save", "text": "生成新版本号\n保存版本快照", "row": 8, "col": 3 },
+    { "id": "errors", "text": "汇总错误清单", "row": 8, "col": 4 },
+    { "id": "merge", "kind": "decision", "row": 9, "col": 3 },
+    { "id": "show", "text": "显示发布结果", "row": 10, "col": 2 },
+    { "id": "done", "kind": "final", "row": 11, "col": 2 }
+  ],
+  "edges": [
+    { "from": "start", "to": "pick" },
+    { "from": "pick", "to": "diff" },
+    { "from": "diff", "to": "confirm" },
+    { "from": "confirm", "to": "submit", "label": "[确认发布]" },
+    { "from": "confirm", "to": "cancel_end", "label": "[取消]" },
+    { "from": "submit", "to": "check" },
+    { "from": "check", "to": "passed" },
+    { "from": "passed", "to": "save", "label": "[通过]" },
+    { "from": "passed", "to": "errors", "label": "[不通过]" },
+    { "from": "save", "to": "merge" },
+    { "from": "errors", "to": "merge" },
+    { "from": "merge", "to": "show" },
+    { "from": "show", "to": "done" }
+  ]
+}
