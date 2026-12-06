@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>表单版本管理的总体架构</title>
+<title>表单管理服务交互关系</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
@@ -31,61 +31,33 @@
 </style>
 </head>
 <body>
-<h1>表单版本管理的总体架构</h1>
-<div class="figure" data-type="component" style="width:880px;height:544px">
-<div class="ln" data-edge="g-server" style="left:9.5px;top:201.5px;width:609px;height:1px"></div>
-<div class="ln" data-edge="g-server" style="left:9.5px;top:533.5px;width:609px;height:1px"></div>
-<div class="ln" data-edge="g-server" style="left:9.5px;top:202px;width:1px;height:332px"></div>
-<div class="ln" data-edge="g-server" style="left:617.5px;top:202px;width:1px;height:332px"></div>
-<div class="ttl" style="left:18px;top:206px;width:111px;height:18px"><div class="tl t14 b">«device» 服务器</div></div>
-<div class="ln" data-edge="g-form_service" style="left:21.5px;top:239.5px;width:177px;height:1px"></div>
-<div class="ln" data-edge="g-form_service" style="left:21.5px;top:441.5px;width:177px;height:1px"></div>
-<div class="ln" data-edge="g-form_service" style="left:21.5px;top:240px;width:1px;height:202px"></div>
-<div class="ln" data-edge="g-form_service" style="left:197.5px;top:240px;width:1px;height:202px"></div>
-<div class="ttl" style="left:30px;top:244px;width:159px;height:18px"><div class="tl t14 b">«service» 表单管理服务</div></div>
-<div class="ln" data-edge="g-version_service" style="left:347.5px;top:239.5px;width:247px;height:1px"></div>
-<div class="ln" data-edge="g-version_service" style="left:347.5px;top:441.5px;width:247px;height:1px"></div>
-<div class="ln" data-edge="g-version_service" style="left:347.5px;top:240px;width:1px;height:202px"></div>
-<div class="ln" data-edge="g-version_service" style="left:593.5px;top:240px;width:1px;height:202px"></div>
-<div class="ttl" style="left:356px;top:244px;width:130px;height:18px"><div class="tl t14 b">«service» 版本服务</div></div>
-<div class="node" data-id="designer" style="left:406px;top:10px;width:174px;height:54px"><div class="tl t14">«actor»</div><div class="tl t15 b">表单设计人员</div></div>
-<div class="node" data-id="ui" style="left:406px;top:104px;width:174px;height:72px"><div class="tl t14">«component»</div><div class="tl t15 b">前端界面</div><div class="tl t14">浏览、编辑与版本对比</div></div>
-<div class="node" data-id="editing" style="left:36px;top:285px;width:148px;height:54px"><div class="tl t15 b">表单编辑</div></div>
-<div class="node" data-id="check" style="left:36px;top:384px;width:148px;height:44px"><div class="tl t15 b">发布校验</div></div>
-<div class="node" data-id="version" style="left:406px;top:285px;width:174px;height:54px"><div class="tl t15 b">版本管理</div></div>
-<div class="node" data-id="diff" style="left:406px;top:384px;width:174px;height:44px"><div class="tl t15 b">差异比对</div></div>
-<div class="node cyl" data-id="db" style="left:440px;top:474px;width:106px;height:46px;border-top:none;border-radius:0 0 53px 53px / 0 0 6px 6px;padding-top:6px"><div class="tl t15 b">表单数据库</div></div><div class="cap" style="left:440px;top:468px;width:106px;height:12px;border:1px solid #000;border-radius:50%;background:#fff"></div>
-<div class="node" data-id="collect" style="left:748px;top:285px;width:122px;height:54px"><div class="tl t14">«system»</div><div class="tl t15 b">数据填报系统</div></div>
-<div class="ln" data-edge="e0" style="left:492.5px;top:64px;width:1px;height:31px"></div>
-<div class="ah" style="left:488.5px;top:94px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
-<div class="lbl" style="left:498px;top:71px;width:31px;height:18px;text-align:center"><div class="tl t14">操作</div></div>
-<div class="ln" data-edge="e1" style="left:260.5px;top:139.5px;width:145.5px;height:1px"></div><div class="ln" data-edge="e1" style="left:260.5px;top:139.5px;width:1px;height:161px"></div><div class="ln" data-edge="e1" style="left:193px;top:299.5px;width:68.5px;height:1px"></div>
-<div class="ah" style="left:184px;top:295.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
-<div class="lbl" style="left:304px;top:118px;width:60px;height:18px;text-align:center"><div class="tl t14">编辑请求</div></div>
-<div class="ln" data-edge="e2" style="left:492.5px;top:185px;width:1px;height:91px"></div>
-<div class="ah" style="left:488.5px;top:176px;border-width:0;border-bottom:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
-<div class="ah" style="left:488.5px;top:275px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
-<div class="lbl" style="left:498px;top:218px;width:103px;height:18px;text-align:center"><div class="tl t14">发布与对比请求</div></div>
-<div class="ln" data-edge="e3" style="left:109.5px;top:339px;width:1px;height:36px"></div>
-<div class="ah" style="left:105.5px;top:374px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
-<div class="lbl" style="left:115px;top:353px;width:60px;height:18px;text-align:center"><div class="tl t14">提交校验</div></div>
-<div class="ln" data-edge="e4" style="left:184px;top:405.5px;width:89.5px;height:1px"></div><div class="ln" data-edge="e4" style="left:272.5px;top:311.5px;width:1px;height:95px"></div><div class="ln" data-edge="e4" style="left:272.5px;top:311.5px;width:124.5px;height:1px"></div>
-<div class="ah" style="left:396px;top:307.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
-<div class="lbl" style="left:266px;top:290px;width:75px;height:18px;text-align:center"><div class="tl t14">申请新版本</div></div>
-<div class="ln" data-edge="e5" style="left:492.5px;top:339px;width:1px;height:36px"></div>
-<div class="ah" style="left:488.5px;top:374px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
-<div class="lbl" style="left:498px;top:353px;width:60px;height:18px;text-align:center"><div class="tl t14">比对两版</div></div>
-<div class="ln" data-edge="e6" style="left:589px;top:321.5px;width:17.5px;height:1px"></div><div class="ln" data-edge="e6" style="left:605.5px;top:321.5px;width:1px;height:173px"></div><div class="ln" data-edge="e6" style="left:555px;top:493.5px;width:51.5px;height:1px"></div>
-<div class="ah" style="left:580px;top:317.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
-<div class="ah" style="left:546px;top:489.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
-<div class="lbl" style="left:513px;top:447px;width:89px;height:18px;text-align:center"><div class="tl t14">读写版本快照</div></div>
-<div class="ln" data-edge="e7" style="left:193px;top:323.5px;width:92.5px;height:1px"></div><div class="ln" data-edge="e7" style="left:284.5px;top:323.5px;width:1px;height:171px"></div><div class="ln" data-edge="e7" style="left:284.5px;top:493.5px;width:146.5px;height:1px"></div>
-<div class="ah" style="left:184px;top:319.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
-<div class="ah" style="left:430px;top:489.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
-<div class="lbl" style="left:290px;top:444px;width:89px;height:18px;text-align:center"><div class="tl t14">读写表单定义</div></div>
-<div class="ln dh" data-edge="e8" style="left:580px;top:301.5px;width:168px;height:1px"></div>
-<div class="sl" style="left:748px;top:301.5px;width:11.18px;transform:rotate(2.6779rad)"></div><div class="sl" style="left:748px;top:301.5px;width:11.18px;transform:rotate(-2.6779rad)"></div>
-<div class="lbl" style="left:622px;top:280px;width:108px;height:18px;text-align:center"><div class="tl t14">下发 JSON 定义</div></div>
+<h1>表单管理服务交互关系</h1>
+<div class="figure" data-type="component" style="width:627px;height:326px">
+<div class="ln" data-edge="g-own" style="left:242.5px;top:9.5px;width:151px;height:1px"></div>
+<div class="ln" data-edge="g-own" style="left:242.5px;top:315.5px;width:151px;height:1px"></div>
+<div class="ln" data-edge="g-own" style="left:242.5px;top:10px;width:1px;height:306px"></div>
+<div class="ln" data-edge="g-own" style="left:392.5px;top:10px;width:1px;height:306px"></div>
+<div class="ttl" style="left:251px;top:14px;width:103px;height:18px"><div class="tl t14 b">表单管理分系统</div></div>
+<div class="node" data-id="review" style="left:10px;top:50px;width:122px;height:72px"><div class="tl t14">«service»</div><div class="tl t15 b">协同评审服务</div></div>
+<div class="node" data-id="form_svc" style="left:257px;top:50px;width:122px;height:72px"><div class="tl t14">«service»</div><div class="tl t15 b">表单管理服务</div><div class="tl t14">无状态微服务</div></div>
+<div class="node" data-id="collect" style="left:495px;top:50px;width:122px;height:72px"><div class="tl t14">«system»</div><div class="tl t15 b">数据填报系统</div></div>
+<div class="node" data-id="ver_svc" style="left:10px;top:248px;width:122px;height:54px"><div class="tl t14">«service»</div><div class="tl t15 b">版本管理服务</div></div>
+<div class="node cyl" data-id="db" style="left:265px;top:255px;width:106px;height:46px;border-top:none;border-radius:0 0 53px 53px / 0 0 6px 6px;padding-top:6px"><div class="tl t15 b">表单数据库</div></div><div class="cap" style="left:265px;top:249px;width:106px;height:12px;border:1px solid #000;border-radius:50%;background:#fff"></div>
+<div class="ln" data-edge="e0" style="left:141px;top:85.5px;width:107px;height:1px"></div>
+<div class="ah" style="left:247px;top:81.5px;border-width:0;border-left:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="ah" style="left:132px;top:81.5px;border-width:0;border-right:10px solid #000;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent"></div>
+<div class="lbl" style="left:150px;top:64px;width:89px;height:18px;text-align:center"><div class="tl t14">提交发布评审</div></div>
+<div class="ln" data-edge="e1" style="left:307.5px;top:131px;width:1px;height:65.5px"></div><div class="ln" data-edge="e1" style="left:70.5px;top:195.5px;width:238px;height:1px"></div><div class="ln" data-edge="e1" style="left:70.5px;top:195.5px;width:1px;height:43.5px"></div>
+<div class="ah" style="left:303.5px;top:122px;border-width:0;border-bottom:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ah" style="left:66.5px;top:238px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:106px;top:174px;width:132px;height:18px;text-align:center"><div class="tl t14">版本登记与差异对比</div></div>
+<div class="ln" data-edge="e2" style="left:327.5px;top:131px;width:1px;height:109.11px"></div>
+<div class="ah" style="left:323.5px;top:122px;border-width:0;border-bottom:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="ah" style="left:323.5px;top:239.11px;border-width:0;border-top:10px solid #000;border-left:4.5px solid transparent;border-right:4.5px solid transparent"></div>
+<div class="lbl" style="left:264px;top:200px;width:60px;height:36px;text-align:center"><div class="tl t14">独立读写</div><div class="tl t14">表单定义</div></div>
+<div class="ln dh" data-edge="e3" style="left:379px;top:85.5px;width:116px;height:1px"></div>
+<div class="sl" style="left:379px;top:85.5px;width:11.18px;transform:rotate(-0.4636rad)"></div><div class="sl" style="left:379px;top:85.5px;width:11.18px;transform:rotate(0.4636rad)"></div>
+<div class="lbl" style="left:399px;top:64px;width:89px;height:18px;text-align:center"><div class="tl t14">表单查询接口</div></div>
 </div>
 </body>
 </html>
