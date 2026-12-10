@@ -15,8 +15,7 @@
     { "id": "passed", "kind": "decision", "row": 6, "col": 2 },
     { "id": "save", "text": "生成新版本号\n保存版本快照", "row": 7, "col": 2 },
     { "id": "errors", "text": "汇总违规字段\n与错误原因", "row": 7, "col": 3 },
-    { "id": "merge", "kind": "decision", "row": 8, "col": 2 },
-    { "id": "done", "kind": "final", "row": 9, "col": 2 }
+    { "id": "done", "kind": "final", "row": 8, "col": 2 }
   ],
   "edges": [
     { "from": "start", "to": "pick" },
@@ -27,8 +26,7 @@
     { "from": "check", "to": "passed" },
     { "from": "passed", "to": "save", "label": "[通过]" },
     { "from": "passed", "to": "errors", "label": "[不通过]" },
-    { "from": "save", "to": "merge" },
-    { "from": "errors", "to": "merge" },
-    { "from": "merge", "to": "done" }
+    { "from": "save", "to": "done" },
+    { "from": "errors", "to": "done", "from_side": "bottom", "to_side": "right" }
   ]
 }
