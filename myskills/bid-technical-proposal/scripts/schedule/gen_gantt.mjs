@@ -13,12 +13,18 @@
  *   node gen_gantt.mjs <schedule-data.json> <输出.html> [--png <输出.png>] [--no-png] [--allow-milestones] [--node-label <名称>]
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchBrowser } from '../figure/lib/launch-browser.mjs';
 
-if (!process.env.FIGURE_PLAYWRIGHT_DIR && fs.existsSync('/tmp/figure-playwright')) {
-  process.env.FIGURE_PLAYWRIGHT_DIR = '/tmp/figure-playwright';
+if (!process.env.FIGURE_PLAYWRIGHT_DIR) {
+  for (const cand of [path.join(os.tmpdir(), 'figure-playwright'), '/tmp/figure-playwright']) {
+    if (fs.existsSync(cand)) {
+      process.env.FIGURE_PLAYWRIGHT_DIR = cand;
+      break;
+    }
+  }
 }
 
 function usage() {
