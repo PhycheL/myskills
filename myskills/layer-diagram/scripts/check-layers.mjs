@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 层次框图出图检查：用本机 Chrome 打开生成的 HTML，逐张检查文字溢出、换行、贴边、越出层框与层间间隙，
+ * 层次框图出图检查：用本机 Chrome 打开生成的 HTML，逐张检查文字溢出、换行、贴边、越出层框、层间间隙与侧栏的对齐，
  * 每张图截一张 PNG，再把这些图拼成几张对照图（sheet-N.png），供目视检查。
  *
  * 用法：node check-layers.mjs <框图.html> <输出目录> [--scale <像素倍数，缺省 2>]
@@ -82,23 +82,43 @@ try {
           if (new Set(rect_list.map((rect) => Math.round(rect.top))).size > 1) problem_list.push(`换行：${text}`);
         }
       }
-      const layer_list = [...root.querySelectorAll('.layer')];
-      layer_list.forEach((layer, index) => {
-        const layer_box = layer.getBoundingClientRect();
-        if (Math.abs(layer_box.left - (root_box.left + pad)) > 1 || Math.abs(layer_box.right - (root_box.right - pad)) > 1) problem_list.push('层外框左右没有对齐');
-        for (const child of layer.querySelectorAll('.zone, .atom, .cylinder')) {
-          const box = child.getBoundingClientRect();
-          if (box.right > layer_box.right - 1 || box.left < layer_box.left + 1 || box.bottom > layer_box.bottom - 1 || box.top < layer_box.top) {
-            problem_list.push(`越出层框：${child.textContent.trim().slice(0, 12)}`);
+      // 检查一摞层：左右对齐到所在的框，内容不越出层框，层名放得下，层与层之间有间隙
+      const checkStack = (layer_list, frame_box, where) => {
+        layer_list.forEach((layer, index) => {
+          const layer_box = layer.getBoundingClientRect();
+          if (Math.abs(layer_box.left - frame_box.left) > 1 || Math.abs(layer_box.right - frame_box.right) > 1) problem_list.push(`${where}层外框左右没有对齐`);
+          for (const child of layer.querySelectorAll('.zone, .atom, .cylinder')) {
+            const box = child.getBoundingClientRect();
+            if (box.right > layer_box.right - 1 || box.left < layer_box.left + 1 || box.bottom > layer_box.bottom - 1 || box.top < layer_box.top) {
+              problem_list.push(`越出层框：${child.textContent.trim().slice(0, 12)}`);
+            }
           }
+          const name = layer.querySelector('.layer-name');
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          if (range.getBoundingClientRect().height > name.getBoundingClientRect().height - 4) problem_list.push(`层名放不下：${name.textContent}`);
+          const next = layer_list[index + 1];
+          if (next && next.getBoundingClientRect().top - layer_box.bottom < 2) problem_list.push(`两层连在一起，没有间隙：${name.textContent}`);
+        });
+      };
+      const childLayers = (element) => [...element.children].filter((child) => child.classList.contains('layer'));
+      // 有侧栏时各层排在 .layers 里，左右以它为准
+      const main = root.querySelector('.layers');
+      const main_layer_list = childLayers(main || root);
+      checkStack(main_layer_list, main ? main.getBoundingClientRect() : { left: root_box.left + pad, right: root_box.right - pad }, '');
+      const side = root.querySelector('.side');
+      if (side) {
+        const side_box = side.getBoundingClientRect();
+        const side_layer_list = childLayers(side);
+        checkStack(side_layer_list, side_box, '侧栏的');
+        const top = main_layer_list[0].getBoundingClientRect().top;
+        const bottom = main_layer_list[main_layer_list.length - 1].getBoundingClientRect().bottom;
+        if (Math.abs(side_box.top - top) > 1 || Math.abs(side_box.bottom - bottom) > 1) problem_list.push('侧栏没有与最上层、最底层齐平');
+        if (side_layer_list.length && (Math.abs(side_layer_list[0].getBoundingClientRect().top - top) > 1 || Math.abs(side_layer_list[side_layer_list.length - 1].getBoundingClientRect().bottom - bottom) > 1)) {
+          problem_list.push('侧栏里的层没有铺满侧栏');
         }
-        const name = layer.querySelector('.layer-name');
-        const range = document.createRange();
-        range.selectNodeContents(name);
-        if (range.getBoundingClientRect().height > name.getBoundingClientRect().height - 4) problem_list.push(`层名放不下：${name.textContent}`);
-        const next = layer_list[index + 1];
-        if (next && next.getBoundingClientRect().top - layer_box.bottom < 2) problem_list.push(`两层连在一起，没有间隙：${name.textContent}`);
-      });
+        if (Math.min(Math.abs(side_box.left - (root_box.left + pad)), Math.abs(side_box.right - (root_box.right - pad))) > 1) problem_list.push('侧栏没有贴齐图的左边或右边');
+      }
       return { problem_list: [...new Set(problem_list)], height: Math.round(root_box.height) };
     }, id);
     const shot_path = path.resolve(out_dir, `${id}.png`);

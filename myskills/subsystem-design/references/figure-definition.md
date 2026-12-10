@@ -30,7 +30,7 @@ node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字
 
 ### render-figures.mjs
 
-- 处理目录里的全部 .html（不进子目录）；给了文件名关键字时只处理文件名含它的，如只重截 state 开头的几张。
+- 处理目录里的全部 .html（不进子目录）；给了文件名关键字时只处理文件名含它的，如只重截 state 开头的几张。多位写作者并行起草或修订时，必须带上各自图的文件名前缀关键字（如 `render-figures.mjs <图目录> seq-drag`），避免扫全目录读写别人的图文件或触碰层次框图 `.html`。
 - 用本机 Chrome 打开每个 .html，等字体就绪后把图本体（.figure）截成同名 .png，2 倍像素密度，与 HTML 同目录。页面上方的标题不截。
 - 每张图打印“文件名：宽×高”，没有问题时接“没有问题”，有问题时下面逐条列“问题：……”；最后一行是“自检：N 张图都没有问题”或“自检：N 处问题”。
 - 有问题时退出码为 1，截图与对照图照常生成；参数不对、目录里没有 .html、找不到 Playwright 或浏览器时退出码为 2。
@@ -113,21 +113,22 @@ node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字
   "autonumber": true,
   "participants": [
     { "id": "user", "name": "表单设计人员", "kind": "actor" },
-    { "id": "ui", "name": "前端界面" },
     { "id": "svc", "name": "表单管理服务" },
+    { "id": "ver", "name": "版本服务" },
     { "id": "db", "name": "表单数据库", "kind": "database" }
   ],
   "messages": [
-    { "from": "user", "to": "ui", "text": "编辑字段后保存" },
-    { "from": "ui", "to": "svc", "text": "提交表单定义" },
-    { "from": "svc", "to": "svc", "text": "校验字段" },
+    { "from": "user", "to": "svc", "text": "调用表单修改接口\n提交表单定义" },
+    { "from": "svc", "to": "svc", "text": "校验字段规则" },
     { "fragment": "alt", "branches": [
       { "guard": "校验通过", "messages": [
-        { "from": "svc", "to": "db", "text": "写入表单" },
-        { "from": "svc", "to": "ui", "text": "保存成功", "kind": "return" }
+        { "from": "svc", "to": "ver", "text": "核验版本锁定状态" },
+        { "from": "ver", "to": "svc", "text": "允许更新", "kind": "return" },
+        { "from": "svc", "to": "db", "text": "写入表单定义" },
+        { "from": "svc", "to": "user", "text": "返回更新后结构", "kind": "return" }
       ] },
       { "guard": "校验不通过", "messages": [
-        { "from": "svc", "to": "ui", "text": "错误清单", "kind": "return" }
+        { "from": "svc", "to": "user", "text": "返回错误清单", "kind": "return" }
       ] }
     ] }
   ]
@@ -164,14 +165,14 @@ node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字
 - kind：action（动作，圆角框，缺省）、initial（起点，实心圆）、final（终点，牛眼）、decision（判断或合并，菱形，没有文字）。
 - 连线箭头画在 to 一端。守卫写在判断的出边上，自己加方括号：{ "from": "d1", "to": "save", "label": "[格式正确]" }。
 - 合并：几条分支汇合时先连到一个 decision，再从它连出一条。
-- lanes：泳道，选填。按列从左往右分：[{ "name": "用户" }, { "name": "前端界面", "cols": 2 }]，cols 是这条泳道占的列数（缺省 1）。全部泳道合起来要盖住所有节点所在的列。
+- lanes：泳道，选填。按列从左往右分：[{ "name": "表单设计人员" }, { "name": "表单管理服务", "cols": 2 }]，cols 是这条泳道占的列数（缺省 1）。全部泳道合起来要盖住所有节点所在的列。
 - 流向默认自上而下：脚本偏好从节点下边出、从上边进。
 
 ```json
 {
   "type": "activity",
   "title": "导入表单定义",
-  "lanes": [ { "name": "用户" }, { "name": "前端界面", "cols": 2 } ],
+  "lanes": [ { "name": "表单设计人员" }, { "name": "表单管理服务", "cols": 2 } ],
   "nodes": [
     { "id": "start", "kind": "initial", "row": 1, "col": 1 },
     { "id": "pick", "text": "选择定义文件", "row": 2, "col": 1 },
@@ -257,7 +258,7 @@ node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字
 ### 组件图（component）
 
 - kind：component（组件，缺省）、actor（角色，框里加 «actor»）、database（数据库，圆柱）、external（外部系统，缺省加 «system»）。
-- text 的第一行是名称（粗体），其余各行是说明（小一号），如 "前端界面\n浏览与编辑"。component 与 external 可写 stereotype，如 component、service、device。
+- text 的第一行是名称（粗体），其余各行是说明（小一号），如 "表单管理服务\n无状态微服务"。component 与 external 可写 stereotype，如 component、service、device。
 - 连线：line 为 solid（实线，缺省，实心箭头）或 dashed（虚线，开口箭头）；arrow 为 end（箭头在 to 一端，缺省）、start、both、none。label 写交换的内容，如“请求与应答”。
 - groups：分组框，选填。每项：
   - id：标识，必填，不与节点重名。
@@ -269,24 +270,20 @@ node <技能目录>/scripts/render-figures.mjs <html 目录> [文件名关键字
 ```json
 {
   "type": "component",
-  "title": "表单管理的组成",
+  "title": "表单管理服务交互关系",
   "nodes": [
-    { "id": "user", "kind": "actor", "text": "表单设计人员", "row": 1, "col": 1 },
-    { "id": "ui", "stereotype": "component", "text": "前端界面\n浏览与编辑", "row": 1, "col": 2 },
-    { "id": "edit", "text": "表单编辑", "row": 2, "col": 1 },
-    { "id": "check", "text": "发布校验", "row": 2, "col": 2 },
-    { "id": "db", "kind": "database", "text": "表单数据库", "row": 3, "col": 2 },
-    { "id": "collect", "kind": "external", "text": "数据填报系统", "row": 2, "col": 3 }
+    { "id": "ver", "stereotype": "service", "text": "版本管理服务", "row": 1, "col": 1 },
+    { "id": "svc", "stereotype": "service", "text": "表单管理服务\n无状态微服务", "row": 1, "col": 2 },
+    { "id": "collect", "kind": "external", "text": "数据填报系统", "row": 1, "col": 3 },
+    { "id": "db", "kind": "database", "text": "表单数据库", "row": 2, "col": 2 }
   ],
   "groups": [
-    { "id": "svc", "title": "表单管理服务", "stereotype": "service", "members": ["edit", "check"] }
+    { "id": "core", "title": "本分系统范围", "members": ["svc", "db"] }
   ],
   "edges": [
-    { "from": "user", "to": "ui", "label": "操作" },
-    { "from": "ui", "to": "check", "label": "请求与应答", "arrow": "both" },
-    { "from": "edit", "to": "check", "label": "提交校验" },
-    { "from": "check", "to": "db", "label": "读写" },
-    { "from": "check", "to": "collect", "label": "下发", "line": "dashed" }
+    { "from": "svc", "to": "ver", "label": "申请与查询版本", "arrow": "both" },
+    { "from": "svc", "to": "db", "label": "独立读写", "arrow": "both" },
+    { "from": "collect", "to": "svc", "label": "表单查询接口", "line": "dashed" }
   ]
 }
 ```

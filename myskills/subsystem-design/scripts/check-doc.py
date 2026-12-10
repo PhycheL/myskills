@@ -8,7 +8,7 @@ r"""检查一份分系统设计文档的结构与格式，列出问题和统计�
   图注后的第一段以“图 X-Y 中，”开头；图片文件存在（按文档所在目录解析）；界面截图以外的图有同名的 .html 图源。
 - 表：表注“表 X-Y 名称”在表格上方，出表之前正文引用过它。
 - 编号：图号、表号在各章内从 1 起按出现顺序连续；正文引用的图号、表号都找得到。
-- 写法：不用加粗、代码块、行内代码；不出现禁用词。缺省的禁用词只有标注实现状态的说法与 Mermaid（见 FORBID_WORD_LIST）。
+- 写法：不用加粗、代码块、行内代码；正文与引用的图定义（.json）不出现禁用词。缺省的禁用词包含标注实现状态的说法、越界的前后端与底层机制词、绘图口头词（分区、功能框、原子框）及 Mermaid（见 FORBID_WORD_LIST）。
 - 统计：全文字数、图数、表数与粗估页数；正文里出现的英文词（供逐个过目，不算问题）。
 
 按参数查：
@@ -43,7 +43,7 @@ r"""检查一份分系统设计文档的结构与格式，列出问题和统计�
   --func-level N         功能小节标题的井号个数，如 4 表示“#### 4.2.1 用户登录”这一级；要大于 --chapter-level。
                          只认以“章号.”开头的标题，没有编号的分段标题不算功能小节。
 其他：
-  --min-figures N        每个功能小节至少几张图，缺省 2；0 表示不查。
+  --min-figures N        每个功能小节至少几张图，缺省 0（不强制每节图数）；给正整数时检查每节不少于 N 张。
   --no-generic-titles    不查功能小节里的通用分段标题。
   --ui-prefix 前缀        界面截图的图文件名前缀，缺省 ui-。这些图不要求 .html 图源。
   --no-prototype-mark    不要求界面截图的图名以“（原型）”结尾（缺省要求，投标文档要这样标）。
@@ -72,7 +72,14 @@ import re
 import sys
 from pathlib import Path
 
-FORBID_WORD_LIST = ['现有系统', '现有界面', '已实现', '已经实现', '待开发', '尚未实现', '延展', '系统截图', 'Mermaid']
+FORBID_WORD_LIST = [
+    '现有系统', '现有界面', '已实现', '已经实现', '待开发', '尚未实现', '延展', '系统截图',
+    'Mermaid', '分区', '功能框', '原子框',
+    '前端界面', '工作台', '浏览器', '服务端', '长连接', '推送通道', '状态轮询', '顺序轮询', '停止轮询', 'WebSocket',
+    '环形缓冲', '环形缓存', '异步队列', '空间网格', '四叉树', '滑动缓存', '内核计数', '操作系统内核',
+    '并发槽位', '工作槽', '多线程', '子进程', '隔离进程', '对数分桶', '时延分桶', '光栅化', '防抖', '深拷贝', '乐观锁',
+]
+FIGURE_TEXT_KEY_SET = {'title', 'name', 'text', 'label', 'guard', 'note', 'activity', 'attributes'}
 GENERIC_BLOCK_TITLE_LIST = ['设计要点', '处理流程', '数据设计', '接口设计', '异常处理']
 PROTOTYPE_MARK = '（原型）'
 IMAGE_RE = re.compile(r'^!\[(.+?)\]\((.+?)\)\s*$')
@@ -155,7 +162,7 @@ def parseArguments():
     parser.add_argument('--layers-order', choices=list(ORDER_NAME), metavar='bottom-up|top-down')
     parser.add_argument('--func-chapter', type=chapterNumber, metavar='章号')
     parser.add_argument('--func-level', type=headingLevel, metavar='N')
-    parser.add_argument('--min-figures', type=figureCount, default=2, metavar='N')
+    parser.add_argument('--min-figures', type=figureCount, default=0, metavar='N')
     parser.add_argument('--no-generic-titles', action='store_true')
     parser.add_argument('--ui-prefix', default='ui-', metavar='前缀')
     parser.add_argument('--no-prototype-mark', action='store_true')
@@ -316,6 +323,31 @@ def countText(line_list):
     return total
 
 
+def figureTextList(node):
+    """取图定义 JSON 中展示的文字字段，供检查禁用词。
+
+    Args:
+        node: JSON 节点。
+
+    Returns:
+        字符串列表。
+    """
+    text_list = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in FIGURE_TEXT_KEY_SET:
+                if isinstance(value, str):
+                    text_list.append(value)
+                elif isinstance(value, list):
+                    text_list.extend(item for item in value if isinstance(item, str))
+            else:
+                text_list.extend(figureTextList(value))
+    elif isinstance(node, list):
+        for item in node:
+            text_list.extend(figureTextList(item))
+    return text_list
+
+
 def headingMark(level, text):
     """把标题写回 Markdown 的样子，如“##### 3.1.1.1 名称”。"""
     return f'{"#" * level} {text}'
@@ -458,6 +490,15 @@ def main():
                     problem_list.append(f'{label}：界面截图的图名没有以“{PROTOTYPE_MARK}”结尾')
             elif not image_path.with_suffix('.html').exists():
                 problem_list.append(f'{label}：没有同名的 .html 图源 {Path(target).with_suffix(".html")}')
+            json_path = image_path.with_suffix('.json')
+            if not Path(target).name.startswith(args.ui_prefix) and json_path.is_file():
+                try:
+                    figure_text = '\n'.join(figureTextList(json.loads(json_path.read_text(encoding='utf-8'))))
+                    for word in forbid_word_list:
+                        if word in figure_text:
+                            problem_list.append(f'{label}（{Path(target).with_suffix(".json")}）：图中出现“{word}”')
+                except json.JSONDecodeError as error:
+                    problem_list.append(f'{label}（{Path(target).with_suffix(".json")}）：不是合法的 JSON：{error}')
             before = ''.join(line_list[max(0, i - 4):i]).replace(' ', '')
             if f'{label.replace(" ", "")}所示' not in before:
                 problem_list.append(f'{label}：图前没有引出句（……如{label} 所示。）')
