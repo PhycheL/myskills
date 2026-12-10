@@ -32,8 +32,9 @@ const LAYOUT_OPTION_MAP = {
   component: { gap_x: 48, gap_y: 40, label_rule: 'longest' },
 };
 
-/** 建议上限：一张图的节点数 */
+/** 建议上限：一张图的节点数与活动图菱形数 */
 const NODE_LIMIT_MAP = { activity: 18, state: 14, class: 12, component: 16 };
+const ACTIVITY_DIAMOND_LIMIT = 5;
 const MAX_LINE_CHARS = 12;
 
 /** 概念数据关系图的关系：线型与两端符号（菱形在 from 一端，三角与箭头在 to 一端） */
@@ -65,8 +66,83 @@ export function checkGridFigure(definition, issue) {
   edge_list.forEach((edge, index) => checkEdge(type, edge, `edges[${index}]`, node_id_set, issue));
   if (type === 'component' && definition.groups !== undefined && checkArray(definition, 'groups', '', issue, false)) checkGroups(definition, id_set, issue);
   if (type === 'activity' && definition.lanes !== undefined && checkArray(definition, 'lanes', '', issue, false)) checkLanes(definition, issue);
+  if (type === 'activity' && !issue.error_list.length) checkActivityDiamonds(definition, issue);
   const node_count = definition.nodes.length;
   if (node_count > NODE_LIMIT_MAP[type]) issue.warn('nodes', `节点 ${node_count} 个，超过建议的 ${NODE_LIMIT_MAP[type]} 个，宜拆图`);
+}
+
+/**
+ * 检查活动图菱形（判定/合并节点）结构合理性，拦截冗余合并菱形与 3 个以上菱形连串。
+ * 本绘图引擎的活动图不含并发 Fork/Join 栏，多条互斥分支或循环回边直连动作节点或终态均无语义歧义。
+ * @param {object} definition 活动图定义
+ * @param {object} issue 问题清单
+ * @returns {void}
+ */
+function checkActivityDiamonds(definition, issue) {
+  const node_map = new Map(definition.nodes.map((node) => [node.id, node]));
+  const in_map = new Map(definition.nodes.map((node) => [node.id, []]));
+  const out_map = new Map(definition.nodes.map((node) => [node.id, []]));
+  for (const edge of definition.edges || []) {
+    if (in_map.has(edge.to)) in_map.get(edge.to).push(edge);
+    if (out_map.has(edge.from)) out_map.get(edge.from).push(edge);
+  }
+  const kindOf = (id) => node_map.get(id)?.kind || 'action';
+  const isDiamond = (id) => kindOf(id) === 'decision';
+  const isPureMerge = (id) => isDiamond(id) && in_map.get(id).length >= 2 && out_map.get(id).length === 1;
+
+  const diamond_list = definition.nodes.filter((node) => node.kind === 'decision');
+  for (const node of diamond_list) {
+    const id = node.id;
+    const in_count = in_map.get(id).length;
+    const out_count = out_map.get(id).length;
+    if (in_count <= 1 && out_count <= 1) {
+      issue.error(`nodes(${id})`, `菱形“${id}”仅有 ${in_count} 入 ${out_count} 出，既非判定也非汇合，请删除或补全分支`);
+      continue;
+    }
+    if (in_count + out_count > 4) {
+      issue.warn(`nodes(${id})`, `菱形“${id}”共接 ${in_count + out_count} 条连线（超过四顶点上限），建议改直连动作框或调整汇合结构`);
+    }
+    if (!isPureMerge(id)) continue;
+    const target_id = out_map.get(id)[0].to;
+    const target_kind = kindOf(target_id);
+    if (isPureMerge(target_id)) {
+      issue.error(`nodes(${id})`, `禁止合并菱形级联（“${id}” → “${target_id}”）：请合并为单个汇合点或直接连入目标动作/终态`);
+    } else if (target_kind === 'final') {
+      issue.error(`nodes(${id})`, `禁止在终态前设置冗余合并菱形（“${id}” → “${target_id}”）：各分支应直接连入终态或分设独立终态`);
+    } else if (target_kind === 'action') {
+      if (in_count === 2) {
+        issue.error(`nodes(${id})`, `2 条分支或循环回边汇入动作“${target_id}”时禁止前置纯合并菱形“${id}”：请直接从不同侧连入动作节点`);
+      } else {
+        issue.warn(`nodes(${id})`, `纯合并菱形“${id}”向动作“${target_id}”汇入 ${in_count} 条分支：若动作框可直接接入且走线清晰，建议去掉该合并菱形`);
+      }
+    } else if (isDiamond(target_id)) {
+      const combined_edges = (in_count + in_map.get(target_id).length - 1) + (out_count - 1 + out_map.get(target_id).length);
+      if (combined_edges <= 4) {
+        issue.error(`nodes(${id})`, `合并菱形“${id}”紧接菱形“${target_id}”且合计仅 ${combined_edges} 条边（≤4）：请按 UML 2.5 合二为一为单个复合菱形`);
+      } else {
+        issue.warn(`nodes(${id})`, `合并菱形“${id}”紧接菱形“${target_id}”（合计 ${combined_edges} 条边）：建议将循环判定前置或归并分支以减少菱形相邻`);
+      }
+    }
+  }
+
+  const reported_chain = new Set();
+  for (const edge1 of definition.edges || []) {
+    const u = edge1.from;
+    const v = edge1.to;
+    if (!isDiamond(u) || !isDiamond(v) || u === v) continue;
+    for (const edge2 of out_map.get(v) || []) {
+      const w = edge2.to;
+      if (!isDiamond(w) || w === u || w === v) continue;
+      const key = `${u}->${v}->${w}`;
+      if (reported_chain.has(key)) continue;
+      reported_chain.add(key);
+      issue.error('edges', `禁止 3 个及以上菱形连续串连（“${u}” → “${v}” → “${w}”）：请消除中间合并菱形或归并细碎条件分支`);
+    }
+  }
+
+  if (diamond_list.length > ACTIVITY_DIAMOND_LIMIT) {
+    issue.warn('nodes', `活动图含 ${diamond_list.length} 个菱形，超过建议上限 ${ACTIVITY_DIAMOND_LIMIT} 个：请清理冗余汇合菱形或归并过碎前置判定`);
+  }
 }
 
 /**
