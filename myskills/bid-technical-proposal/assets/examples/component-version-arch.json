@@ -1,0 +1,20 @@
+{
+  "type": "component",
+  "title": "表单管理服务交互关系",
+  "nodes": [
+    { "id": "review", "stereotype": "service", "text": "协同评审服务", "row": 1, "col": 1 },
+    { "id": "form_svc", "stereotype": "service", "text": "表单管理服务\n无状态微服务", "row": 1, "col": 2 },
+    { "id": "collect", "kind": "external", "text": "数据填报系统", "row": 1, "col": 3 },
+    { "id": "ver_svc", "stereotype": "service", "text": "版本管理服务", "row": 2, "col": 1 },
+    { "id": "db", "kind": "database", "text": "表单数据库", "row": 2, "col": 2 }
+  ],
+  "groups": [
+    { "id": "own", "title": "表单管理分系统", "members": ["form_svc", "db"] }
+  ],
+  "edges": [
+    { "from": "form_svc", "to": "review", "label": "提交发布评审", "arrow": "both" },
+    { "from": "form_svc", "to": "ver_svc", "label": "版本登记与差异对比", "arrow": "both" },
+    { "from": "form_svc", "to": "db", "label": "独立读写\n表单定义", "arrow": "both" },
+    { "from": "collect", "to": "form_svc", "label": "表单查询接口", "line": "dashed" }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "project_name": "工程数据协同平台",
+  "node_source": "self",
+  "node_label": "项目进度节点",
+  "start_month": "2026-09",
+  "end_month": "2027-02",
+  "total_months": 6,
+  "weeks_per_month": 4,
+  "total_slots": 24,
+  "nodes": [
+    {
+      "id": "节点1",
+      "display_id": "节点 1",
+      "month": "2026 年 10 月",
+      "short_month": "10月",
+      "slot": 6,
+      "task_wbs": "2.2",
+      "title": "完成软件需求与设计方案评审定稿"
+    },
+    {
+      "id": "节点2",
+      "display_id": "节点 2",
+      "month": "2026 年 12 月",
+      "short_month": "12月",
+      "slot": 15,
+      "task_wbs": "3.4",
+      "title": "完成全部功能开发与系统联调"
+    },
+    {
+      "id": "节点3",
+      "display_id": "节点 3",
+      "month": "2027 年 2 月",
+      "short_month": "2月",
+      "slot": 23,
+      "task_wbs": "4.3",
+      "title": "完成测试验证、培训移交与项目验收"
+    }
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "name": "阶段一：需求调研与规格确立",
+      "scope": "全局业务边界及三个核心分系统需求规格",
+      "start_slot": 0,
+      "end_slot": 2,
+      "time_range": "2026 年 9 月第 1 周—9 月第 3 周",
+      "deliverable": "完成项目需求规格说明评审定稿与原型确认",
+      "tasks": [
+        {
+          "wbs": "1.1",
+          "name": "项目启动调研与业务接口边界确认",
+          "scope": "项目建设目标与外部协同接口边界",
+          "start_slot": 0,
+          "end_slot": 0,
+          "time_range": "2026 年 9 月第 1 周",
+          "critical": true,
+          "deliverable": "项目启动确认纪要与接口边界确认单"
+        },
+        {
+          "wbs": "1.2",
+          "name": "软件需求规格说明编制与原型评审",
+          "scope": "数据建模、流程协同与运行监控三个分系统",
+          "start_slot": 1,
+          "end_slot": 2,
+          "time_range": "2026 年 9 月第 2 周—9 月第 3 周",
+          "critical": true,
+          "depends_on": ["1.1"],
+          "deliverable": "软件需求规格说明定稿与界面原型确认稿"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "阶段二：总体与详细设计评审",
+      "scope": "公共基础底座与三个核心分系统详细设计",
+      "start_slot": 3,
+      "end_slot": 6,
+      "time_range": "2026 年 9 月第 4 周—10 月第 3 周",
+      "deliverable": "对应项目进度节点 1（2026 年 10 月）：完成软件需求与设计方案评审定稿",
+      "tasks": [
+        {
+          "wbs": "2.1",
+          "name": "总体架构、部署与分系统详细设计",
+          "scope": "微服务底座、数据建模、流程协同与运行监控分系统",
+          "start_slot": 3,
+          "end_slot": 5,
+          "time_range": "2026 年 9 月第 4 周—10 月第 2 周",
+          "critical": true,
+          "depends_on": ["1.2"],
+          "deliverable": "软件设计说明初稿与跨服务接口规约"
+        },
+        {
+          "wbs": "2.2",
+          "name": "软件设计说明评审与定稿",
+          "scope": "总体及全部三个分系统设计方案",
+          "start_slot": 6,
+          "end_slot": 6,
+          "time_range": "2026 年 10 月第 3 周",
+          "critical": true,
+          "depends_on": ["2.1"],
+          "node": "节点1",
+          "deliverable": "项目进度节点 1（2026 年 10 月）：完成软件需求与设计方案评审定稿，形成设计说明定稿"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "阶段三：分系统并行开发与联调",
+      "scope": "公共基础底座与三个核心分系统研发及集成联调",
+      "start_slot": 7,
+      "end_slot": 15,
+      "time_range": "2026 年 10 月第 4 周—12 月第 4 周",
+      "deliverable": "对应项目进度节点 2（2026 年 12 月）：完成全部功能开发与系统联调",
+      "tasks": [
+        {
+          "wbs": "3.1",
+          "name": "公共基础底座与数据建模分系统开发",
+          "scope": "公共基础底座与数据建模分系统",
+          "start_slot": 7,
+          "end_slot": 11,
+          "time_range": "2026 年 10 月第 4 周—11 月第 4 周",
+          "critical": true,
+          "depends_on": ["2.2"],
+          "deliverable": "公共基础底座、数据建模分系统程序包与单元测试记录"
+        },
+        {
+          "wbs": "3.2",
+          "name": "流程协同分系统开发",
+          "scope": "流程协同分系统",
+          "start_slot": 8,
+          "end_slot": 12,
+          "time_range": "2026 年 11 月第 1 周—12 月第 1 周",
+          "critical": true,
+          "deliverable": "流程协同分系统程序包与单元测试记录"
+        },
+        {
+          "wbs": "3.3",
+          "name": "运行监控分系统开发",
+          "scope": "运行监控分系统",
+          "start_slot": 9,
+          "end_slot": 11,
+          "time_range": "2026 年 11 月第 2 周—11 月第 4 周",
+          "critical": false,
+          "deliverable": "运行监控分系统程序包与单元测试记录"
+        },
+        {
+          "wbs": "3.4",
+          "name": "系统全链路集成联调与内部自检",
+          "scope": "全部三个分系统与部署环境适配",
+          "start_slot": 13,
+          "end_slot": 15,
+          "time_range": "2026 年 12 月第 2 周—12 月第 4 周",
+          "critical": true,
+          "depends_on": ["3.1", "3.2", "3.3"],
+          "node": "节点2",
+          "deliverable": "项目进度节点 2（2026 年 12 月）：完成全部功能开发与系统联调，产出软件测试报告初稿"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "阶段四：测试验证、培训与项目验收",
+      "scope": "第三方测试、试运行验证、技术培训与资料归档验收",
+      "start_slot": 16,
+      "end_slot": 23,
+      "time_range": "2027 年 1 月第 1 周—2 月第 4 周",
+      "deliverable": "对应项目进度节点 3（2027 年 2 月）：完成测试验证、培训移交与项目验收",
+      "tasks": [
+        {
+          "wbs": "4.1",
+          "name": "第三方功能性能测试与问题整改",
+          "scope": "全平台功能、性能与安全要求验证",
+          "start_slot": 16,
+          "end_slot": 19,
+          "time_range": "2027 年 1 月第 1 周—1 月第 4 周",
+          "critical": true,
+          "depends_on": ["3.4"],
+          "deliverable": "第三方测试问题整改记录、测试报告与用户手册试运行稿"
+        },
+        {
+          "wbs": "4.2",
+          "name": "现场部署、用户培训与全套文档归档",
+          "scope": "最终环境部署、运维操作培训及配套文档软件制品归档",
+          "start_slot": 20,
+          "end_slot": 21,
+          "time_range": "2027 年 2 月第 1 周—2 月第 2 周",
+          "critical": true,
+          "depends_on": ["4.1"],
+          "deliverable": "定版部署确认单、培训记录、用户手册定稿与归档清册"
+        },
+        {
+          "wbs": "4.3",
+          "name": "项目验收评审与最终交接闭环",
+          "scope": "合同履约交付物验收与移交签字",
+          "start_slot": 22,
+          "end_slot": 23,
+          "time_range": "2027 年 2 月第 3 周—2 月第 4 周",
+          "critical": true,
+          "depends_on": ["4.2"],
+          "node": "节点3",
+          "deliverable": "项目进度节点 3（2027 年 2 月）：完成测试验证、培训移交与项目验收，签署验收报告"
+        }
+      ]
+    }
+  ]
+}

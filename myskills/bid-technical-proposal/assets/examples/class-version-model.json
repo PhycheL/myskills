@@ -1,0 +1,20 @@
+{
+  "type": "class",
+  "title": "表单版本管理的概念数据",
+  "nodes": [
+    { "id": "form", "text": "表单", "attributes": ["表单名称", "表单标识", "所属业务", "说明"], "row": 1, "col": 1 },
+    { "id": "version", "text": "表单版本", "attributes": ["版本号", "发布时间", "发布人", "版本说明"], "row": 1, "col": 2 },
+    { "id": "state", "text": "版本状态", "stereotype": "enumeration", "attributes": ["草稿", "待审核", "已发布", "已被取代", "已归档"], "row": 1, "col": 3 },
+    { "id": "diff", "text": "版本差异", "attributes": ["差异类型：新增｜删除｜修改", "涉及字段", "变更前取值", "变更后取值"], "row": 2, "col": 1 },
+    { "id": "field", "text": "字段", "attributes": ["字段名称", "字段类型", "最大长度", "是否必填：是｜否"], "row": 2, "col": 2 },
+    { "id": "group", "text": "组合字段", "attributes": ["子字段个数", "重复次数"], "row": 2, "col": 3 }
+  ],
+  "edges": [
+    { "from": "form", "to": "version", "rel": "composition", "from_mult": "1", "to_mult": "1..*", "label": "包含" },
+    { "from": "version", "to": "field", "rel": "composition", "from_mult": "1", "to_mult": "1..*", "label": "包含" },
+    { "from": "version", "to": "state", "rel": "dependency", "label": "取值于" },
+    { "from": "diff", "to": "version", "rel": "directed", "from_mult": "0..*", "to_mult": "2", "label": "比较" },
+    { "from": "group", "to": "field", "rel": "generalization" },
+    { "from": "group", "to": "field", "rel": "aggregation", "from_mult": "1", "to_mult": "1..*", "label": "含子字段" }
+  ]
+}
