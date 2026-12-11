@@ -4,7 +4,7 @@
 仅依赖 Python 标准库（不依赖 python-docx），直接解包检查 .docx XML 与关联部件：
 1. OPC 包结构与关系完整性（Content_Types、XML 良构、.rels 目标实存）。
 2. 页面设置与页码（A4、页边距与样式配置 JSON 一致、页脚 PAGE 域与字号字体正确）。
-3. 段落样式合规性（对照同一份 style JSON 校验正文/标题/表题/图题/表格文字的东亚与西文字体、字号、固定行距、对齐）。
+3. 段落样式合规性（对照同一份 style JSON 校验正文/标题/表题/图题/表格文字的东亚与西文字体、字号、行距、对齐）。
 4. 1 列 2 行特制图框表格校验（第 1 行含 Visio OLE 或 PNG 图片且居中单倍行距，第 2 行图题文字与 md 一致，框线与配置一致）。
 5. 嵌入 Visio OLE 对象字节完整性校验（与源 .vsdx 逐字节一致，预览 PNG 与源文件逐字节一致，ID 唯一）。
 6. 数据表格校验（全框线、表头样式与跨页重复、正文五号、行不跨页、单元格内容与 md 一致）。
@@ -78,7 +78,7 @@ def parse_md_summary(md_path: Path) -> dict:
     has_doc_title = bool(
         m_first
         and len(m_first.group(1)) == 1
-        and m_first.group(2).strip() not in ('目录', '修订记录')
+        and m_first.group(2).strip() not in ('目录', '修订记录', '技术响应偏离表')
         and not re.match(r'^\d+\s+', m_first.group(2))
     )
 
@@ -146,7 +146,16 @@ class DocxChecker:
         self.pkg = zipfile.ZipFile(docx_path)
         self.names = [n for n in self.pkg.namelist() if not n.endswith('/')]
         self.trees: dict[str, ET.Element] = {}
-        self.stats = {'headings': 0, 'data_tables': 0, 'figure_tables': 0, 'visio_ole': 0, 'png_inline': 0, 'omml': 0}
+        self.stats = {
+            'headings': 0,
+            'data_tables': 0,
+            'figure_tables': 0,
+            'visio_ole': 0,
+            'png_inline': 0,
+            'omml': 0,
+            'sec_bookmarks': 0,
+            'table_pagerefs': 0,
+        }
 
     def err(self, msg: str) -> None:
         self.errors.append(msg)
@@ -289,10 +298,18 @@ class DocxChecker:
             if ('right', toc_leader, expect_content_w) not in tp.get('tabs', []):
                 self.err(f'样式 TOC{lvl} 缺少右对齐点状前导符制表位（期望 right/{toc_leader}/{expect_content_w}）')
 
-        # 核对关键样式（字体、字号、固定行距）
+        # 核对关键样式（字体、字号、行距）
         latin = self.cfg['fonts']['latin']
-        ls_rule = self.cfg['line_spacing']['rule']
-        expect_line = str(pt_to_twips(self.cfg['line_spacing']['value_pt'])) if ls_rule == 'exact' else None
+        ls_cfg = self.cfg['line_spacing']
+        ls_rule = ls_cfg.get('rule', 'auto')
+        if ls_rule == 'exact':
+            expect_line = str(pt_to_twips(float(ls_cfg.get('value_pt', 22.0))))
+            expect_rule = 'exact'
+            expect_ls_desc = f'固定值 {expect_line}'
+        else:
+            expect_line = str(round(float(ls_cfg.get('multiple', 1.5)) * 240))
+            expect_rule = 'auto'
+            expect_ls_desc = f'倍距 {expect_line}/auto'
         checks = [
             ('BodyText', self.cfg['body']['east_asia'], latin, str(pt_to_half_pt(self.cfg['body']['size_pt'])), expect_line),
             ('Heading1', self.cfg['headings']['1']['east_asia'], latin, str(pt_to_half_pt(self.cfg['headings']['1']['size_pt'])), expect_line),
@@ -311,8 +328,8 @@ class DocxChecker:
                 self.err(f'样式 {sid} 西文字体为 {p.get("latin")}，期望 {lt}')
             if p.get('sz') != sz:
                 self.err(f'样式 {sid} 字号半磅值为 {p.get("sz")}，期望 {sz}')
-            if ln and (p.get('line') != ln or p.get('lineRule') != 'exact'):
-                self.err(f'样式 {sid} 行距为 {p.get("line")}/{p.get("lineRule")}，期望固定值 {ln}')
+            if ln and (p.get('line') != ln or p.get('lineRule') != expect_rule):
+                self.err(f'样式 {sid} 行距为 {p.get("line")}/{p.get("lineRule")}，期望{expect_ls_desc}')
 
         # 确认正文及公文条目全部段落样式均满足：左右缩进与配置一致（默认 0 字符）、首行缩进（默认 2 字符）、段前段后间距（默认 0）
         b_cfg = self.cfg['body']
@@ -335,8 +352,8 @@ class DocxChecker:
                     f'样式 {bsid} 段前段后间距为 before={bp.get("space_before")}/after={bp.get("space_after")}，'
                     f'期望 {expect_b_before}/{expect_b_after}'
                 )
-            if expect_line and (bp.get('line') != expect_line or bp.get('lineRule') != 'exact'):
-                self.err(f'样式 {bsid} 行距为 {bp.get("line")}/{bp.get("lineRule")}，期望固定值 {expect_line}')
+            if expect_line and (bp.get('line') != expect_line or bp.get('lineRule') != expect_rule):
+                self.err(f'样式 {bsid} 行距为 {bp.get("line")}/{bp.get("lineRule")}，期望{expect_ls_desc}')
 
         # 确认 FigureImage 必须是 auto 行距防止裁切
         fi = self.resolve_style('FigureImage')
@@ -357,20 +374,50 @@ class DocxChecker:
         # 统计 OMML 公式数量
         self.stats['omml'] = sum(1 for el in body.iter() if el.tag.endswith('}oMath'))
 
+        # 全文档书签完整性校验（含表格与图框内的节结束书签 _SecE_*）
+        bm_start_ids: set[str] = set()
+        bm_end_ids: set[str] = set()
+        bm_names: set[str] = set()
+        for bm in body.iter(W + 'bookmarkStart'):
+            bid = bm.get(W + 'id') or ''
+            bname = bm.get(W + 'name') or ''
+            if not bid or not bname:
+                self.err('存在缺少 id 或 name 属性的 bookmarkStart')
+                continue
+            if bid in bm_start_ids:
+                self.err(f'bookmarkStart id 重复：{bid}（{bname}）')
+            bm_start_ids.add(bid)
+            if bname in bm_names:
+                self.err(f'书签名称重复：{bname}')
+            bm_names.add(bname)
+        for bm in body.iter(W + 'bookmarkEnd'):
+            bid = bm.get(W + 'id') or ''
+            if not bid:
+                self.err('存在缺少 id 属性的 bookmarkEnd')
+                continue
+            if bid in bm_end_ids:
+                self.err(f'bookmarkEnd id 重复：{bid}')
+            bm_end_ids.add(bid)
+        if bm_start_ids != bm_end_ids:
+            only_s = sorted(bm_start_ids - bm_end_ids)[:5]
+            only_e = sorted(bm_end_ids - bm_start_ids)[:5]
+            self.err(f'书签起止不配对：未闭合 Start={only_s}，孤立 End={only_e}')
+        sec_starts = {n[6:] for n in bm_names if n.startswith('_SecS_')}
+        sec_ends = {n[6:] for n in bm_names if n.startswith('_SecE_')}
+        if sec_starts != sec_ends:
+            self.err(f'节起止书签不成对：仅起={sorted(sec_starts - sec_ends)[:5]}，仅止={sorted(sec_ends - sec_starts)[:5]}')
+        self.stats['sec_bookmarks'] = len(sec_starts)
+
         # 校验目录分节（目录无页码不算页数、正文第 1 页起编）与目录条目（三级标题、靠左、点状前导符与 PAGEREF）
         toc_paras = []
         front_sect_prs = []
-        body_bookmarks: set[str] = set()
+        body_bookmarks: set[str] = set(bm_names)
         toc_field_instr = ''
         toc_end_idx = -1
         front_sect_idx = -1
         for child_idx, child in enumerate(body):
             if child.tag != W + 'p':
                 continue
-            for bm in child.findall(W + 'bookmarkStart'):
-                name = bm.get(W + 'name')
-                if name:
-                    body_bookmarks.add(name)
             st = child.find(f'{W}pPr/{W}pStyle')
             sid = st.get(W + 'val') if st is not None else ''
             if sid in ('TOC1', 'TOC2', 'TOC3'):
@@ -466,6 +513,21 @@ class DocxChecker:
             first_tr = tbl.find(W + 'tr')
             if first_tr.find(f'{W}trPr/{W}tblHeader') is None:
                 self.err(f'第 {idx} 张数据表表头未设置跨页重复')
+            # 校验表内全部 PAGEREF 域指向真实存在的书签且域定界符配对闭合
+            for p_el in tbl.iter(W + 'p'):
+                fld_types = [fc.get(W + 'fldCharType') for fc in p_el.iter(W + 'fldChar')]
+                if fld_types:
+                    begins = fld_types.count('begin')
+                    seps = fld_types.count('separate')
+                    ends = fld_types.count('end')
+                    if not (begins == seps == ends):
+                        self.err(f'第 {idx} 张数据表存在未闭合域定界符（begin={begins}/sep={seps}/end={ends}）')
+                for instr_el in p_el.iter(W + 'instrText'):
+                    if instr_el.text and 'PAGEREF' in instr_el.text:
+                        self.stats['table_pagerefs'] += 1
+                        m_bm = re.search(r'PAGEREF\s+(\S+)', instr_el.text)
+                        if not m_bm or m_bm.group(1) not in body_bookmarks:
+                            self.err(f'第 {idx} 张数据表 PAGEREF 指向不存在的书签：{instr_el.text.strip()}')
 
         # 校验 1 列 2 行图框表格与 Visio OLE / PNG 嵌入完整性
         expect_fig_border = 'single' if self.cfg['figure_table'].get('show_borders', False) else 'none'
@@ -539,10 +601,15 @@ def main() -> None:
             print(f'  - {e}', file=sys.stderr)
         sys.exit(1)
     s = checker.stats
+    ref_summary = (
+        f' | 节书签 {s["sec_bookmarks"]} 对，表内 PAGEREF 域 {s["table_pagerefs"]} 个'
+        if s['sec_bookmarks'] or s['table_pagerefs']
+        else ''
+    )
     print(
         f'{docx_path.name}：通过 | 标题 {s["headings"]} | 数据表 {s["data_tables"]} | '
         f'1×2 图框表 {s["figure_tables"]}（Visio OLE {s["visio_ole"]}，PNG {s["png_inline"]}）| '
-        f'OMML 公式 {s["omml"]} | 部件 {len(checker.names)}'
+        f'OMML 公式 {s["omml"]}{ref_summary} | 部件 {len(checker.names)}'
     )
 
 

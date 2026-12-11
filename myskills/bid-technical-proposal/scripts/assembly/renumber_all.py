@@ -148,6 +148,8 @@ def check_sections_and_refs(
         if title in ('修订记录', '目录'):
             continue
         if num is None:
+            if lvl == chapter_level:
+                toc_entries.append((1, title))
             continue
         rel_depth = lvl - chapter_level + 1
         parts = num.split('.')
@@ -369,8 +371,8 @@ def main() -> None:
                         help='顶层章标题的 # 数量（0 表示自动推断）')
     parser.add_argument('--start-chapter', type=int, default=1,
                         help='顶层章起始编号（完整标书默认 1；局部合稿如第 2~4 章可设为 2）')
-    parser.add_argument('--skip-sections', default='技术要求',
-                        help='跳过图表与引用改写的照录小节标题，逗号分隔，默认“技术要求”')
+    parser.add_argument('--skip-sections', default='技术要求,技术响应偏离表',
+                        help='跳过图表与引用改写的照录小节标题，逗号分隔，默认“技术要求,技术响应偏离表”')
     parser.add_argument('--check-sections', dest='check_sections', action='store_true', default=True,
                         help='执行章节编号连续性与跨节引用闭环检查（默认开启）')
     parser.add_argument('--no-check-sections', dest='check_sections', action='store_false',

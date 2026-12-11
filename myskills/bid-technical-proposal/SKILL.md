@@ -20,7 +20,7 @@ description: 编写、修改、独立审阅或全书整合投标文件技术部�
 | 只写或修订项目实施计划（进度计划表、甘特图与进度风险控制） | 读 `references/chapter-schedule.md` 与 `references/writing-and-guardrails.md` → 澄清工期与既有项目节点 → 单源 `schedule-data.json` 过源头门禁并出表与 HTML+SVG 甘特图（不提前转 Visio） → 过 `--scope schedule` 门禁与七项盲审 |
 | 已有各分章定稿，执行全书整合、统一编号、转 Visio 与出 Word | 第 5、6、7、8 步 |
 | 独立审阅已有单章或全书标书 | 读 `references/writing-and-guardrails.md` 与 `references/subagents-and-audit.md`，跑 `check_bid.py`，派只读子代理盲审并交分级问题清单 |
-| 只画 UML 图 / 层次框图，或把已有 HTML 图转 Visio | 读 `references/diagrams-and-visio.md` |
+| 只画 UML 图 / 层次框图 / 纵向组成图，或把已有 HTML 图转 Visio | 读 `references/diagrams-and-visio.md` |
 | 只把定稿 Markdown 按默认或自定义版式转 Word | 读 `references/assembly-and-word.md` |
 | 用户看过成稿提修改意见 | 见本文末“用户看过提意见时” |
 
@@ -34,7 +34,7 @@ description: 编写、修改、独立审阅或全书整合投标文件技术部�
 | `references/chapter-overall-and-perf.md` | 总体技术方案与系统性能设计写法（六大模块结构、四段式关键技术、可行性零算术、性能三段式公式建模与高压测算、总体图四步诠释节奏） | 写/审总体与性能章时读 |
 | `references/chapter-subsystem.md` | 分系统设计写法（五大核心要素、实现中立边界、重点界面原型 3～6 张精选与设计思考、UML 逻辑图配齐与标杆片段） | 写/审分系统章时读 |
 | `references/chapter-schedule.md` | 项目实施计划与进度分析写法（最高总纲、有/无既定节点的双轨排期规则、按周/月粒度禁“旬”、单源 JSON 驱动进度表与扁平 SVG 甘特图、纯进度风控与四列定性预警表、分系统级统一颗粒度、七项盲审清单） | 写/审项目实施/进度章时读 |
-| `references/diagrams-and-visio.md` | 全书配图策略（层次框图、部署架构图、五类 HTML+CSS UML 图、纯需求图六大语义陷阱）、JSON 定义速查与 HTML+CSS→Visio 转换流水线 | 规划配图、画图或转 Visio 前读 |
+| `references/diagrams-and-visio.md` | 全书配图策略（层次框图、纵向组成图、部署架构图、五类 HTML+CSS UML 图、纯需求图六大语义陷阱）、JSON 定义速查与 HTML+CSS/SVG→Visio 转换流水线 | 规划配图、画图或转 Visio 前读 |
 | `references/assembly-and-word.md` | 分章整合 `manifest.json` 规范、全书图表统一重编与章节引用校验、Markdown→Docx（1×2 图框、Visio OLE/PNG、OMML 公式）与自定义版式覆盖 | 第 5～7 步整合出稿前必读 |
 | `references/subagents-and-audit.md` | 全书单源基线骨架、多代理并行分工、写作者与独立盲审提示词模板、一文档一专审与十项跨章接缝清查清单 | 建基线、派并行写作者或盲审时读 |
 
@@ -106,7 +106,7 @@ description: 编写、修改、独立审阅或全书整合投标文件技术部�
 
 ### 第 6 步 HTML+CSS / SVG 示意图批量转原生 Visio（`.vsdx`，仅在转 Word 前执行）
 
-**时机门禁**：本步仅在文档定稿并明确需要输出 Word（`.docx`）前执行；分章编写、修订与审阅阶段跳过本步。照 `references/diagrams-and-visio.md` 将全书所有非原型 HTML 图源（含五类 UML 图、层次框图、SVG 部署图与单源甘特图）批量转换为可编辑 Visio：
+**时机门禁**：本步仅在文档定稿并明确需要输出 Word（`.docx`）前执行；分章编写、修订与审阅阶段跳过本步。照 `references/diagrams-and-visio.md` 将全书所有非原型 HTML 图源（含五类 UML 图、层次框图、纵向组成图、SVG 部署图与单源甘特图）批量转换为可编辑 Visio：
 
 ```bash
 node <skill>/scripts/visio/export-html-to-svg.mjs <deliverable/images> <临时静态SVG目录>
@@ -151,11 +151,12 @@ python3 <skill>/scripts/word/check_docx.py <deliverable/全书.md> [--style <自
 ## 脚本速查
 
 ```text
-# 绘图（纯 HTML+CSS UML 与层次框图）
+# 绘图（纯 HTML+CSS UML、层次框图与纯 HTML+SVG 纵向组成图）
 node <skill>/scripts/figure/gen-figure.mjs <定义.json或目录> <图目录>
 node <skill>/scripts/figure/render-figures.mjs <图目录> [前缀] [--allow 词,词]
 node <skill>/scripts/figure/gen-layers.mjs <框图定义.json> <输出.html>
 node <skill>/scripts/figure/check-layers.mjs <框图.html> <检查目录>
+node <skill>/scripts/figure/gen-composition.mjs <composition.json> <输出.html> [--png <输出.png>] [--no-png]
 
 # 项目实施进度（单源 JSON 源头门禁、一键出表与纯 HTML+SVG 甘特图）
 python3 <skill>/scripts/schedule/check_schedule.py <schedule-data.json> [--doc <项目实施计划.md>] [--emit-table] [--forbid 词,词] [--check-subsystems 分系统1,分系统2]

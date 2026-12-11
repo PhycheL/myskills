@@ -6,11 +6,11 @@ r"""将投标技术方案 Markdown 转为可配置版式的 Word (.docx)。
    通过 --style <custom.json> 覆盖，无须改代码。
 2. 完整落实投标书默认版式：
    - A4，页边距上 2.5 cm / 下 2.5 cm / 左 2 cm / 右 2 cm；
-   - 正文宋体小四、一至三级标题黑体小四、英文与数字 Times New Roman、全文固定行距 22 磅；
+   - 正文宋体小四、一至三级标题黑体小四、英文与数字 Times New Roman、全文 1.5 倍行距；
    - 页码宋体五号居中；
    - 表题目在表上方居中（黑体小四号），与表格同页；
    - 数据表格展示全部框线，表头黑体五号居中且跨页重复，表内正文宋体五号，行不跨页断开；
-   - 全部插图放入 1 列 2 行特制表格中：第 1 行放图居中（自动单倍行距防止 22 磅固定行距裁切图片），
+   - 全部插图放入 1 列 2 行特制表格中：第 1 行放图居中（自动单倍行距防止自定义固定行距裁切图片），
      第 2 行放图题目居中（黑体小四号），两行绑定防拆页，默认隐藏图框表格框线（可经 JSON 开启）。
 3. Visio OLE / PNG 智能双模式嵌入（--embed-mode auto|visio|png）：
    - auto（默认）：图片存在同名 .vsdx 时嵌入可双击编辑的 Visio OLE 对象（Visio.Drawing.15 + PNG 预览图）；
@@ -68,9 +68,12 @@ RT_STYLES_WITH_EFFECTS = 'http://schemas.openxmlformats.org/officeDocument/2007/
 DEFAULT_STYLE_PATH = Path(__file__).resolve().parents[2] / 'assets' / 'default-docx-style.json'
 
 HEADING_RE = re.compile(r'^(#{1,6})\s+(.+?)\s*$')
+SECTION_NUM_HEADING_RE = re.compile(r'^(\d+(?:\.\d+)*)\s+\S')
+SECTION_REF_RE = re.compile(r'(\d+(?:\.\d+)*)\s*节')
 IMAGE_RE = re.compile(r'^!\[([^\]]*)\]\(([^)]+)\)\s*$')
 TABLE_CAPTION_RE = re.compile(r'^表\s*(?:\d+-\d+|\d+)\s+\S')
 TABLE_SEP_RE = re.compile(r'^:?-{3,}:?$')
+CELL_BR_RE = re.compile(r'<br\s*/?>', re.IGNORECASE)
 ORDERED_L1_RE = re.compile(r'^(\d+)\.\s+(.+)$')
 BOLD_ORDERED_L1_RE = re.compile(r'^\*\*(\d+)\.\s+([^*]+)\*\*$')
 ORDERED_L2_RE = re.compile(r'^(\s*)（(\d+)）(.*)$')
@@ -113,7 +116,7 @@ def load_style(custom_path: str | None) -> dict:
 
 def line_spacing_xml(cfg: dict, space_before_pt: float = 0.0, space_after_pt: float = 0.0) -> str:
     ls = cfg['line_spacing']
-    rule = ls.get('rule', 'exact')
+    rule = ls.get('rule', 'auto')
     if rule == 'exact':
         line_val = pt_to_twips(float(ls.get('value_pt', 22.0)))
         line_attr = f'w:line="{line_val}" w:lineRule="exact"'
@@ -276,7 +279,7 @@ def setup_styles(document: Document, cfg: dict, content_w_twips: int) -> None:
         rpr_xml(fc_cfg['east_asia'], latin, fc_cfg['size_pt'], fc_cfg['bold']),
     )
 
-    # FigureImage（必须单倍自动行距，避免固定 22 磅裁切图片高度！）
+    # FigureImage（必须单倍自动行距，避免自定义固定行距裁切图片高度！）
     set_style(
         styles, 'FigureImage', '图画框段落',
         '<w:keepNext/><w:spacing w:before="60" w:after="60" w:line="240" w:lineRule="auto"/>'
@@ -284,7 +287,7 @@ def setup_styles(document: Document, cfg: dict, content_w_twips: int) -> None:
         None,
     )
 
-    # 块级公式段落（同样用单倍自动行距防止高分式被 22 磅固定行距裁切）
+    # 块级公式段落（同样用单倍自动行距防止高分式被自定义固定行距裁切）
     set_style(
         styles, 'MathBlock', '公式段落',
         '<w:spacing w:before="60" w:after="60" w:line="240" w:lineRule="auto"/>'
@@ -311,7 +314,7 @@ def setup_styles(document: Document, cfg: dict, content_w_twips: int) -> None:
         based_on='TableText',
     )
 
-    # 公文三级有序列表与兼容无序列表：与正文完全统一（左右缩进 0 字符、首行缩进 2 字符、段前段后间距 0、固定行距 22 磅）
+    # 公文三级有序列表与兼容无序列表：与正文完全统一（左右缩进 0 字符、首行缩进 2 字符、段前段后间距 0、行距与正文配置一致）
     set_style(styles, 'OrderedL1', '公文一级条目', body_ppr_xml, None)
     set_style(styles, 'OrderedL2', '公文二级条目', body_ppr_xml, None)
     set_style(styles, 'OrderedL3', '公文三级条目', body_ppr_xml, None)
@@ -469,7 +472,7 @@ def parse_markdown(text: str) -> tuple[str, bool, list[dict]]:
     has_doc_title = bool(
         m_first
         and len(m_first.group(1)) == 1
-        and m_first.group(2).strip() not in ('目录', '修订记录')
+        and m_first.group(2).strip() not in ('目录', '修订记录', '技术响应偏离表')
         and not re.match(r'^\d+\s+', m_first.group(2))
     )
     doc_title = m_first.group(2) if has_doc_title else '投标技术方案'
@@ -622,8 +625,91 @@ def parse_markdown(text: str) -> tuple[str, bool, list[dict]]:
     return doc_title, has_doc_title, blocks
 
 
-def compute_col_widths(rows: list[list[str]], content_w: int) -> list[int]:
+def detect_deviation_page_col(rows: list[list[str]], current_heading: str) -> int | None:
+    """识别技术评分标准索引表、技术响应偏离表等动态页码表的“页码”列下标；非此类表返回 None。"""
+    if len(rows) < 2:
+        return None
+    header = [c.strip() for c in rows[0]]
+    page_col = next((i for i, h in enumerate(header) if h in ('页码', '响应页码', '对应页码', '页码范围')), None)
+    if page_col is None:
+        return None
+    is_ref_table = (
+        any(k in current_heading for k in ('偏离', '评分', '索引'))
+        or any(any(k in h for k in ('偏离', '响应', '技术要求', '评分项目', '评分标准')) for h in header)
+    )
+    return page_col if is_ref_table else None
+
+
+def extract_section_refs(cell_text: str) -> list[str] | None:
+    """从偏离表页码单元格提取纯节号引用列表；含非节号说明或无节号（如“—”）返回 None。"""
+    secs = SECTION_REF_RE.findall(cell_text)
+    if not secs:
+        return None
+    leftover = SECTION_REF_RE.sub('', cell_text)
+    leftover = re.sub(r'[、，,;；\s详见:：]+', '', leftover)
+    if leftover:
+        return None
+    return secs
+
+
+def _visual_width_twips(text: str) -> int:
+    """按五号字（10.5pt）估算单行文字视觉宽度（twips）。"""
+    w = 0
+    for ch in text:
+        if ord(ch) < 128:
+            w += 105 if ch.isalnum() else 60
+        else:
+            w += 210
+    return w
+
+
+def compute_col_widths(rows: list[list[str]], content_w: int, page_ref_col: int | None = None) -> list[int]:
     count = len(rows[0])
+    if page_ref_col is not None and count >= 4:
+        # 偏离表专用列宽：短列保表头不折行，页码列按单行最长“XXX节，p999 - p999”保单行，其余长列按平均丰度加权
+        widths = [0] * count
+        long_cols: list[int] = []
+        weights: dict[int, float] = {}
+        for c in range(count):
+            col_vals = [row[c] if c < len(row) else '' for row in rows]
+            if c == page_ref_col:
+                all_secs = [s for v in col_vals[1:] for s in (extract_section_refs(v) or [])]
+                longest = max(all_secs, key=len) if all_secs else '4.10.3.1'
+                sample = f'{longest}节，p999 - p999'
+                need = max(_visual_width_twips(col_vals[0]), _visual_width_twips(sample)) + 220
+                widths[c] = min(round(content_w * 0.28), max(1500, need))
+                continue
+            max_len = max((len(v) for v in col_vals), default=0)
+            if max_len <= 5:
+                max_vis = max((_visual_width_twips(v) for v in col_vals), default=420)
+                widths[c] = max(600, max_vis + 220)
+            else:
+                long_cols.append(c)
+                body_lens = [len(v) for v in col_vals[1:]] or [max_len]
+                avg_len = sum(body_lens) / len(body_lens)
+                weights[c] = max(14.0, min(85.0, avg_len * 1.35))
+        if long_cols:
+            min_long_w = 1000
+            while long_cols:
+                rest = content_w - sum(widths[c] for c in range(count) if c not in long_cols)
+                total_wt = sum(weights[c] for c in long_cols) or 1.0
+                narrow = [c for c in long_cols if rest * weights[c] / total_wt < min_long_w]
+                if not narrow:
+                    break
+                for c in narrow:
+                    widths[c] = min_long_w
+                    long_cols.remove(c)
+            if long_cols:
+                rest = content_w - sum(widths[c] for c in range(count) if c not in long_cols)
+                total_wt = sum(weights[c] for c in long_cols) or 1.0
+                for c in long_cols:
+                    widths[c] = round(rest * weights[c] / total_wt)
+        total = sum(widths)
+        if total > content_w:
+            widths = [round(w * content_w / total) for w in widths]
+        widths[-1] += content_w - sum(widths)
+        return [max(450, w) for w in widths]
+
     lengths = [max(2, *(len(row[c]) if c < len(row) else 0 for row in rows)) for c in range(count)]
     short_w = lambda n: n * 210 + 360
     widths = [short_w(l) if l <= 8 else 0 for l in lengths]
@@ -683,6 +769,9 @@ class BidDocxBuilder:
         self.png_count = 0
         self.math_omml = 0
         self.math_fallback = 0
+        self.section_bookmarks: dict[str, dict] = {}
+        self.page_ref_items = 0
+        self.page_ref_fields = 0
         self.previous_kind = ''
 
     def write_rich_runs(self, paragraph, text: str) -> None:
@@ -714,13 +803,18 @@ class BidDocxBuilder:
             self.write_rich_runs(p, text)
         return p
 
-    def _estimate_toc_targets(self, blocks: list[dict], max_lvl: int) -> list[dict]:
-        """为全部 1..max_lvl 级正文标题分配唯一书签并估算正文起始页码（正文从第 1 页计，每章新起一页）。"""
+    def _plan_bookmarks_and_pages(
+        self,
+        blocks: list[dict],
+        max_lvl: int,
+        need_toc: bool,
+    ) -> tuple[list[dict], dict[int, list[tuple[str, int]]]]:
+        """规划目录书签、全部 1..6 级编号节的起止书签（_SecS_/_SecE_）并估算每块所在起止页码。"""
         pg = self.cfg['page']
         page_h_pt = (pg['height_cm'] - pg['margin_top_cm'] - pg['margin_bottom_cm']) * 72.0 / 2.54
         ls = self.cfg['line_spacing']
         body_sz = float(self.cfg['body']['size_pt'])
-        line_h_pt = float(ls.get('value_pt', 22.0)) if ls.get('rule', 'exact') == 'exact' else body_sz * float(ls.get('multiple', 1.5))
+        line_h_pt = float(ls.get('value_pt', 22.0)) if ls.get('rule', 'auto') == 'exact' else body_sz * float(ls.get('multiple', 1.5))
         cpl = max(20, int((self.content_w / 20.0) / max(body_sz, 1.0)))
         h1_breaks = bool(self.cfg['headings'].get('1', {}).get('page_break_before', False))
         max_w_in = max(1.0, (self.content_w - 200) / 1440.0)
@@ -730,30 +824,41 @@ class BidDocxBuilder:
         seen_first_h1 = False
         est_page = 1
         y_pt = 0.0
-        bm_seq = 0
+        toc_seq = 0
+        next_bm_id = 100
         targets: list[dict] = []
+        block_pages: dict[int, tuple[int, int]] = {}
+        section_headings: list[tuple[int, int, str]] = []  # (block_idx, level, sec_num)
+        current_heading = ''
 
-        def consume(h_pt: float) -> None:
+        def consume(h_pt: float) -> tuple[int, int]:
             nonlocal est_page, y_pt
             if y_pt > 0 and y_pt + h_pt > page_h_pt:
                 est_page += 1
                 y_pt = 0.0
+            start_p = est_page
             y_pt += h_pt
             while y_pt > page_h_pt:
                 est_page += 1
                 y_pt -= page_h_pt
+            return start_p, est_page
 
-        for block in blocks:
+        for b_idx, block in enumerate(blocks):
             kind = block['kind']
             if kind == 'toc':
                 in_body = True
                 est_page = 1
                 y_pt = 0.0
                 continue
+            if kind == 'front_heading':
+                current_heading = block['text']
+                continue
             if not in_body:
                 continue
+
             if kind == 'heading':
                 lvl = block['level']
+                current_heading = block['text']
                 if lvl == 1:
                     if seen_first_h1 and h1_breaks:
                         est_page += 1
@@ -764,28 +869,59 @@ class BidDocxBuilder:
                 if y_pt > 0 and y_pt + h_pt + line_h_pt > page_h_pt:
                     est_page += 1
                     y_pt = 0.0
-                if 1 <= lvl <= max_lvl:
-                    bm_seq += 1
-                    bm_name = f'_Toc{100000 + bm_seq}'
+                start_p = est_page
+                if need_toc and 1 <= lvl <= max_lvl:
+                    toc_seq += 1
+                    next_bm_id += 1
+                    bm_name = f'_Toc{100000 + toc_seq}'
                     block['bookmark'] = bm_name
-                    block['bookmark_id'] = 100 + bm_seq
+                    block['bookmark_id'] = next_bm_id
                     block['est_page'] = est_page
                     targets.append({'level': lvl, 'text': block['text'], 'bookmark': bm_name, 'est_page': est_page})
+                nm = SECTION_NUM_HEADING_RE.match(block['text'].strip())
+                if nm:
+                    section_headings.append((b_idx, lvl, nm.group(1)))
                 y_pt += h_pt
+                block_pages[b_idx] = (start_p, est_page)
             elif kind in ('paragraph', 'ordered_l1', 'ordered_l2', 'ordered_l3', 'bullet'):
                 txt = block.get('text', '')
                 lines_n = max(1, (len(txt) + 2 + cpl - 1) // cpl)
-                consume(lines_n * line_h_pt)
+                block_pages[b_idx] = consume(lines_n * line_h_pt)
             elif kind == 'table_caption':
-                consume(line_h_pt + 6.0)
+                block_pages[b_idx] = consume(line_h_pt + 6.0)
             elif kind == 'table':
                 rows = block.get('rows', [])
-                row_h = 0.0
-                for row in rows:
-                    max_cell = max((len(c) for c in row), default=1)
-                    cell_lines = max(1, (max_cell + 14) // 15)
-                    row_h += cell_lines * 14.0 + 6.0
-                consume(max(24.0, row_h))
+                if not rows:
+                    block_pages[b_idx] = (est_page, est_page)
+                else:
+                    page_col = detect_deviation_page_col(rows, current_heading)
+                    widths = compute_col_widths(rows, self.content_w, page_ref_col=page_col)
+                    tbl_start = None
+                    header_h = 22.0
+                    for r_idx, row in enumerate(rows):
+                        max_lines = 1
+                        for c_idx, w in enumerate(widths):
+                            val = row[c_idx] if c_idx < len(row) else ''
+                            if page_col is not None and r_idx >= 1 and c_idx == page_col:
+                                secs = extract_section_refs(val)
+                                if secs:
+                                    max_lines = max(max_lines, 1 + len(secs))
+                                    continue
+                            usable = max(220, w - 180)
+                            sub_parts = CELL_BR_RE.split(val)
+                            c_lines = sum(max(1, (_visual_width_twips(sp) + usable - 1) // usable) for sp in sub_parts)
+                            max_lines = max(max_lines, c_lines)
+                        rh = max_lines * 13.0 + 7.0
+                        if r_idx == 0:
+                            header_h = rh
+                        prev_pg = est_page
+                        r_start, r_end = consume(rh)
+                        if tbl_start is None:
+                            tbl_start = r_start
+                        elif r_end > prev_pg and r_idx > 0:
+                            # 跨页时重复表头额外消耗高度
+                            y_pt = min(page_h_pt, y_pt + header_h)
+                    block_pages[b_idx] = (tbl_start or est_page, est_page)
             elif kind == 'figure':
                 img_path = (self.md_dir / block['path']).resolve()
                 fig_h_pt = 220.0
@@ -797,10 +933,61 @@ class BidDocxBuilder:
                         fig_h_pt = nat_h * sc * 72.0 + line_h_pt + 14.0
                     except Exception:
                         pass
-                consume(fig_h_pt)
+                block_pages[b_idx] = consume(fig_h_pt)
             elif kind == 'math_block':
-                consume(44.0)
-        return targets
+                block_pages[b_idx] = consume(44.0)
+
+        # 为每个编号节分配独立隐藏起止书签（独立于 _Toc* 书签，确保 Word 更新目录不破坏偏离表引用）
+        self.section_bookmarks = {}
+        end_bookmarks_by_block: dict[int, list[tuple[str, int]]] = {}
+        for h_idx, h_lvl, sec_num in section_headings:
+            if sec_num in self.section_bookmarks:
+                continue
+            stop_idx = len(blocks)
+            for j in range(h_idx + 1, len(blocks)):
+                jk = blocks[j]['kind']
+                if jk in ('front_heading', 'toc') or (jk == 'heading' and blocks[j]['level'] <= h_lvl):
+                    stop_idx = j
+                    break
+            end_idx = stop_idx - 1
+            while end_idx > h_idx and end_idx not in block_pages:
+                end_idx -= 1
+            safe_key = sec_num.replace('.', '_')
+            start_bm = f'_SecS_{safe_key}'
+            end_bm = f'_SecE_{safe_key}'
+            next_bm_id += 1
+            start_id = next_bm_id
+            next_bm_id += 1
+            end_id = next_bm_id
+            blocks[h_idx]['sec_start_bm'] = (start_bm, start_id)
+            end_bookmarks_by_block.setdefault(end_idx, []).append((end_bm, end_id))
+            est_start = block_pages.get(h_idx, (1, 1))[0]
+            est_end = max(est_start, block_pages.get(end_idx, (est_start, est_start))[1])
+            self.section_bookmarks[sec_num] = {
+                'start_bm': start_bm,
+                'end_bm': end_bm,
+                'est_start': est_start,
+                'est_end': est_end,
+            }
+
+        return targets, end_bookmarks_by_block
+
+    @staticmethod
+    def _insert_zero_width_bookmark(p_el, bm_name: str, bm_id: int, at_start: bool = False) -> None:
+        """在段落首部（<w:pPr> 后）或尾部插入零宽位置书签，供 PAGEREF 精准定位起止页码。"""
+        bm_s = parse_xml(f'<w:bookmarkStart {NS_DECL} w:id="{bm_id}" w:name="{bm_name}"/>')
+        bm_e = parse_xml(f'<w:bookmarkEnd {NS_DECL} w:id="{bm_id}"/>')
+        if at_start:
+            p_pr = p_el.find(qn('w:pPr'))
+            if p_pr is not None:
+                p_pr.addnext(bm_e)
+                p_pr.addnext(bm_s)
+            else:
+                p_el.insert(0, bm_e)
+                p_el.insert(0, bm_s)
+        else:
+            p_el.append(bm_s)
+            p_el.append(bm_e)
 
     def add_toc(self, targets: list[dict]) -> None:
         toc_cfg = self.cfg.get('toc', {})
@@ -866,7 +1053,7 @@ class BidDocxBuilder:
         insert_sectpr_child_in_order(body_sec._sectPr, parse_xml(f'<w:type {NS_DECL} w:val="nextPage"/>'))
         attach_page_number_footer(body_sec, self.cfg, restart_at_one=True)
 
-    def add_math_block(self, latex: str) -> None:
+    def add_math_block(self, latex: str):
         p = self.document.add_paragraph(style='公式段落')
         omml = try_latex_to_omml(latex, display=True) if try_latex_to_omml else None
         if omml is not None:
@@ -875,10 +1062,42 @@ class BidDocxBuilder:
         else:
             p.add_run(f'$${latex}$$')
             self.math_fallback += 1
+        return p._p
 
-    def add_data_table(self, rows: list[list[str]]) -> None:
+    @staticmethod
+    def _append_pageref_field_xml(p_el, bm_name: str, cached_page: int) -> None:
+        """向段落追加单个原生 Word PAGEREF 域（带 dirty 标记与估算缓存页码，支持 Ctrl+点击跳转）。"""
+        for inner in (
+            '<w:fldChar w:fldCharType="begin" w:dirty="true"/>',
+            f'<w:instrText xml:space="preserve"> PAGEREF {bm_name} \\h </w:instrText>',
+            '<w:fldChar w:fldCharType="separate"/>',
+            f'<w:t>{cached_page}</w:t>',
+            '<w:fldChar w:fldCharType="end"/>',
+        ):
+            p_el.append(parse_xml(f'<w:r {NS_DECL}>{inner}</w:r>'))
+
+    def _fill_deviation_page_cell(self, tc_el, p_style: str, sec_nums: list[str], line_no: int) -> None:
+        """将偏离表页码单元格填充为：首行“详见：”，下方逐行“XXX节，p{起页域} - p{止页域}”。"""
+        first_p = tc_el.find(qn('w:p'))
+        first_p.append(parse_xml(f'<w:r {NS_DECL}><w:t xml:space="preserve">详见：</w:t></w:r>'))
+        missing = [s for s in sec_nums if s not in self.section_bookmarks]
+        if missing:
+            raise ValueError(f'第 {line_no} 行附近偏离表页码列引用了正文不存在的节号：{"、".join(missing)}')
+        for sec_num in sec_nums:
+            info = self.section_bookmarks[sec_num]
+            p_el = parse_xml(f'<w:p {NS_DECL}><w:pPr><w:pStyle w:val="{p_style}"/></w:pPr></w:p>')
+            p_el.append(parse_xml(f'<w:r {NS_DECL}><w:t xml:space="preserve">{escape(sec_num)}节，p</w:t></w:r>'))
+            self._append_pageref_field_xml(p_el, info['start_bm'], info['est_start'])
+            p_el.append(parse_xml(f'<w:r {NS_DECL}><w:t xml:space="preserve"> - p</w:t></w:r>'))
+            self._append_pageref_field_xml(p_el, info['end_bm'], info['est_end'])
+            tc_el.append(p_el)
+            self.page_ref_items += 1
+            self.page_ref_fields += 2
+
+    def add_data_table(self, rows: list[list[str]], current_heading: str = '', line_no: int = 0):
         t_cfg = self.cfg['table']
-        widths = compute_col_widths(rows, self.content_w)
+        page_ref_col = detect_deviation_page_col(rows, current_heading) if self.section_bookmarks else None
+        widths = compute_col_widths(rows, self.content_w, page_ref_col=page_ref_col)
         col_count = len(widths)
         border_sz = round(float(t_cfg.get('border_size_pt', 0.5)) * 8)
         border_col = t_cfg.get('border_color', '000000')
@@ -899,6 +1118,7 @@ class BidDocxBuilder:
             '<w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>'
             f'</w:tblPr><w:tblGrid>{grid}</w:tblGrid></w:tbl>'
         )
+        last_p = None
         for r_idx, row in enumerate(rows):
             is_header = r_idx == 0
             tr_pr = '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' if is_header else '<w:trPr><w:cantSplit/></w:trPr>'
@@ -906,16 +1126,29 @@ class BidDocxBuilder:
             p_style = 'TableHeading' if is_header else 'TableText'
             padded = list(row) + [''] * max(0, col_count - len(row))
             tr_el = parse_xml(f'<w:tr {NS_DECL}>{tr_pr}</w:tr>')
-            for w, cell_text in zip(widths, padded[:col_count]):
+            for c_idx, (w, cell_text) in enumerate(zip(widths, padded[:col_count])):
                 tc_el = parse_xml(
                     f'<w:tc {NS_DECL}><w:tcPr><w:tcW w:w="{w}" w:type="dxa"/>{shd}<w:vAlign w:val="center"/></w:tcPr>'
                     f'<w:p><w:pPr><w:pStyle w:val="{p_style}"/></w:pPr></w:p></w:tc>'
                 )
-                p_el = tc_el.find(qn('w:p'))
-                self._append_rich_runs_xml(p_el, cell_text)
+                secs = extract_section_refs(cell_text) if (not is_header and page_ref_col is not None and c_idx == page_ref_col) else None
+                if secs:
+                    self._fill_deviation_page_cell(tc_el, p_style, secs, line_no + r_idx)
+                else:
+                    sub_parts = CELL_BR_RE.split(cell_text)
+                    p_el = tc_el.find(qn('w:p'))
+                    self._append_rich_runs_xml(p_el, sub_parts[0])
+                    for extra_part in sub_parts[1:]:
+                        extra_p = parse_xml(f'<w:p {NS_DECL}><w:pPr><w:pStyle w:val="{p_style}"/></w:pPr></w:p>')
+                        self._append_rich_runs_xml(extra_p, extra_part)
+                        tc_el.append(extra_p)
+                ps = tc_el.findall(qn('w:p'))
+                if ps:
+                    last_p = ps[-1]
                 tr_el.append(tc_el)
             tbl_el.append(tr_el)
         self.body.sectPr.addprevious(tbl_el)
+        return last_p
 
     def _append_rich_runs_xml(self, p_el, text: str) -> None:
         """向底层 w:p 节点写入富文本（支持表格单元格中的行内 LaTeX → OMML 与 **加粗**）。"""
@@ -1062,6 +1295,7 @@ class BidDocxBuilder:
             disp_h = nat_h * scale
             p_img.add_run().add_picture(str(img_path), width=Inches(disp_w), height=Inches(disp_h))
             self.png_count += 1
+        return p_cap._p
 
     def build_blocks(self, blocks: list[dict]) -> None:
         toc_cfg = self.cfg.get('toc', {})
@@ -1072,18 +1306,22 @@ class BidDocxBuilder:
         h1_page_break = bool(self.cfg['headings'].get('1', {}).get('page_break_before', False))
 
         has_toc = any(b['kind'] == 'toc' for b in blocks)
-        toc_targets = self._estimate_toc_targets(blocks, max_lvl) if has_toc else []
+        toc_targets, end_bookmarks_by_block = self._plan_bookmarks_and_pages(blocks, max_lvl, need_toc=has_toc)
         need_break_on_first_heading = False
         seen_first_h1 = False
+        current_heading = ''
 
-        for block in blocks:
+        for b_idx, block in enumerate(blocks):
             kind = block['kind']
+            last_p = None
             if kind == 'doc_title':
-                self.add_styled_paragraph(block['text'], 'Title')
+                last_p = self.add_styled_paragraph(block['text'], 'Title')._p
             elif kind == 'front_heading':
+                current_heading = block['text']
                 p = self.add_styled_paragraph(block['text'], 'TOC Heading')
                 if block['text'] == '目录' and self.previous_kind not in ('', 'doc_title'):
                     p.paragraph_format.page_break_before = True
+                last_p = p._p
             elif kind == 'toc':
                 self.add_toc(toc_targets)
                 if exclude_toc_pages:
@@ -1093,6 +1331,7 @@ class BidDocxBuilder:
                 if toc_page_break:
                     need_break_on_first_heading = True
             elif kind == 'heading':
+                current_heading = block['text']
                 p = self.add_styled_paragraph(block['text'], f'Heading {block["level"]}')
                 if block.get('bookmark'):
                     bm_start = parse_xml(
@@ -1105,6 +1344,9 @@ class BidDocxBuilder:
                     else:
                         p._p.insert(0, bm_start)
                     p._p.append(bm_end)
+                if block.get('sec_start_bm'):
+                    s_name, s_id = block['sec_start_bm']
+                    self._insert_zero_width_bookmark(p._p, s_name, s_id, at_start=True)
                 if block['level'] == 1:
                     if not seen_first_h1:
                         seen_first_h1 = True
@@ -1117,26 +1359,31 @@ class BidDocxBuilder:
                 elif need_break_on_first_heading:
                     p.paragraph_format.page_break_before = True
                     need_break_on_first_heading = False
+                last_p = p._p
             elif kind == 'paragraph':
-                self.add_styled_paragraph(block['text'], 'Body Text')
+                last_p = self.add_styled_paragraph(block['text'], 'Body Text')._p
             elif kind == 'ordered_l1':
                 p = self.add_styled_paragraph(block['text'], '公文一级条目')
                 if block.get('keep_next'):
                     p.paragraph_format.keep_with_next = True
+                last_p = p._p
             elif kind == 'ordered_l2':
-                self.add_styled_paragraph(block['text'], '公文二级条目')
+                last_p = self.add_styled_paragraph(block['text'], '公文二级条目')._p
             elif kind == 'ordered_l3':
-                self.add_styled_paragraph(block['text'], '公文三级条目')
+                last_p = self.add_styled_paragraph(block['text'], '公文三级条目')._p
             elif kind == 'bullet':
-                self.add_styled_paragraph(f'•  {block["text"]}', '项目符号条目')
+                last_p = self.add_styled_paragraph(f'•  {block["text"]}', '项目符号条目')._p
             elif kind == 'table_caption':
-                self.add_styled_paragraph(block['text'], '表题')
+                last_p = self.add_styled_paragraph(block['text'], '表题')._p
             elif kind == 'table':
-                self.add_data_table(block['rows'])
+                last_p = self.add_data_table(block['rows'], current_heading=current_heading, line_no=block['line'])
             elif kind == 'figure':
-                self.add_figure(block)
+                last_p = self.add_figure(block)
             elif kind == 'math_block':
-                self.add_math_block(block['latex'])
+                last_p = self.add_math_block(block['latex'])
+            if last_p is not None and b_idx in end_bookmarks_by_block:
+                for e_name, e_id in end_bookmarks_by_block[b_idx]:
+                    self._insert_zero_width_bookmark(last_p, e_name, e_id, at_start=False)
             self.previous_kind = kind
 
 
@@ -1175,6 +1422,9 @@ def build(
         'figures_png': builder.png_count,
         'math_omml': builder.math_omml,
         'math_fallback': builder.math_fallback,
+        'section_bookmarks': len(builder.section_bookmarks),
+        'page_ref_items': builder.page_ref_items,
+        'page_ref_fields': builder.page_ref_fields,
     }
 
 
@@ -1208,11 +1458,18 @@ def main() -> None:
         print(f'生成失败：{err}', file=sys.stderr)
         sys.exit(1)
 
+    extra_ref = (
+        f' | 节书签 {stats["section_bookmarks"]} 对，偏离表页码引用 {stats["page_ref_items"]} 项（PAGEREF 域 {stats["page_ref_fields"]} 个）'
+        if stats['page_ref_fields']
+        else f' | 节书签 {stats["section_bookmarks"]} 对'
+        if stats['section_bookmarks']
+        else ''
+    )
     print(
         f'已生成 {out_path}\n'
         f'  标题 {stats["headings"]} | 数据表 {stats["tables"]} | '
         f'图（Visio OLE {stats["figures_visio"]}，PNG {stats["figures_png"]}）| '
-        f'公式（OMML {stats["math_omml"]}，原文回退 {stats["math_fallback"]}）'
+        f'公式（OMML {stats["math_omml"]}，原文回退 {stats["math_fallback"]}）{extra_ref}'
     )
 
 

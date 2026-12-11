@@ -586,7 +586,7 @@ def main() -> None:
                         help='检查范围：full（全书默认）、requirements（需求章）、overall（总体章）、subsystem（分系统）、perf（性能章）、schedule（项目实施/进度章）')
     parser.add_argument('--chapter-level', type=int, default=0, help='顶层章标题井号数（0 表示自动推断）')
     parser.add_argument('--start-chapter', type=int, default=1, help='顶层章起始编号（完整标书默认 1；局部合稿如第 2~4 章可设为 2）')
-    parser.add_argument('--skip-sections', default='技术要求', help='跳过红线检查的照录小节标题，逗号分隔，默认“技术要求”')
+    parser.add_argument('--skip-sections', default='技术要求,技术响应偏离表', help='跳过红线检查的照录小节标题，逗号分隔，默认“技术要求,技术响应偏离表”')
     parser.add_argument('--ui-prefix', default='ui-', help='界面原型图前缀（豁免同名 .html 检查），默认 ui-')
     parser.add_argument('--allow-l1-bold', action='store_true', help='允许顶层序号项“1. **标题**”或“**1. 原文**”加粗（系统性能设计节内与独立标题下接（1）已自动放行）')
     parser.add_argument('--allow-perf-bold', action='store_true', help='兼容别名，同 --allow-l1-bold')

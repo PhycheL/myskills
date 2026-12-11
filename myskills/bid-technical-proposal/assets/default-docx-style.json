@@ -16,8 +16,8 @@
     "heading_east_asia": "黑体"
   },
   "line_spacing": {
-    "rule": "exact",
-    "value_pt": 22.0
+    "rule": "auto",
+    "multiple": 1.5
   },
   "body": {
     "east_asia": "宋体",

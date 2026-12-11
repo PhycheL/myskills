@@ -321,8 +321,13 @@ def main() -> None:
     total_tabs = 0
     total_imgs = 0
     file_count = 0
+    collected_skip_sections: list[str] = ['技术要求']
 
     for idx, entry in enumerate(sections, start=1):
+        for st in entry.get('skip_sections', []):
+            st_clean = str(st).strip()
+            if st_clean and st_clean not in collected_skip_sections:
+                collected_skip_sections.append(st_clean)
         if 'heading' in entry and 'file' not in entry:
             heading_text = str(entry['heading']).strip()
             intro = str(entry.get('intro', '')).strip()
@@ -398,6 +403,8 @@ def main() -> None:
             str(chapter_level),
             '--start-chapter',
             str(start_chapter),
+            '--skip-sections',
+            ','.join(collected_skip_sections),
             '--check-sections',
         ]
         if include_toc:
