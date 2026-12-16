@@ -81,8 +81,10 @@
     "body_east_asia": "宋体",
     "body_size_pt": 10.5,
     "body_align": "left",
+    "cell_space_before_pt": 0.0,
+    "cell_space_after_pt": 0.0,
     "cell_line_spacing_rule": "auto",
-    "cell_line_spacing_multiple": 1.15
+    "cell_line_spacing_multiple": 1.0
   },
   "figure_table": {
     "enabled": true,

@@ -297,10 +297,20 @@ def setup_styles(document: Document, cfg: dict, content_w_twips: int) -> None:
 
     # 数据表格表头与表内正文样式
     tbl_cfg = cfg['table']
+    tbl_before = pt_to_twips(float(tbl_cfg.get('cell_space_before_pt', 0.0)))
+    tbl_after = pt_to_twips(float(tbl_cfg.get('cell_space_after_pt', 0.0)))
     if tbl_cfg.get('cell_line_spacing_rule') == 'exact':
-        tbl_ls = f'<w:spacing w:before="20" w:after="20" w:line="{pt_to_twips(float(tbl_cfg.get("cell_line_spacing_pt", 18)))}" w:lineRule="exact"/>'
+        tbl_ls = (
+            f'<w:spacing w:before="{tbl_before}" w:after="{tbl_after}" '
+            f'w:beforeAutospacing="0" w:afterAutospacing="0" '
+            f'w:line="{pt_to_twips(float(tbl_cfg.get("cell_line_spacing_pt", 18)))}" w:lineRule="exact"/>'
+        )
     else:
-        tbl_ls = f'<w:spacing w:before="20" w:after="20" w:line="{round(float(tbl_cfg.get("cell_line_spacing_multiple", 1.15)) * 240)}" w:lineRule="auto"/>'
+        tbl_ls = (
+            f'<w:spacing w:before="{tbl_before}" w:after="{tbl_after}" '
+            f'w:beforeAutospacing="0" w:afterAutospacing="0" '
+            f'w:line="{round(float(tbl_cfg.get("cell_line_spacing_multiple", 1.0)) * 240)}" w:lineRule="auto"/>'
+        )
 
     set_style(
         styles, 'TableText', '表格文字',

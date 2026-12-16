@@ -355,6 +355,29 @@ class DocxChecker:
             if expect_line and (bp.get('line') != expect_line or bp.get('lineRule') != expect_rule):
                 self.err(f'样式 {bsid} 行距为 {bp.get("line")}/{bp.get("lineRule")}，期望{expect_ls_desc}')
 
+        # 确认数据表格内部文字（表头与正文）段前段后间距与行距与配置一致（默认段前 0 磅、段后 0 磅、单倍行距）
+        t_cfg = self.cfg['table']
+        expect_t_before = str(pt_to_twips(float(t_cfg.get('cell_space_before_pt', 0.0))))
+        expect_t_after = str(pt_to_twips(float(t_cfg.get('cell_space_after_pt', 0.0))))
+        if t_cfg.get('cell_line_spacing_rule') == 'exact':
+            expect_t_line = str(pt_to_twips(float(t_cfg.get('cell_line_spacing_pt', 18))))
+            expect_t_rule = 'exact'
+        else:
+            expect_t_line = str(round(float(t_cfg.get('cell_line_spacing_multiple', 1.0)) * 240))
+            expect_t_rule = 'auto'
+        for tsid in ('TableHeading', 'TableText'):
+            tp = self.resolve_style(tsid)
+            if tp.get('space_before') != expect_t_before or tp.get('space_after') != expect_t_after:
+                self.err(
+                    f'样式 {tsid} 段前段后间距为 before={tp.get("space_before")}/after={tp.get("space_after")}，'
+                    f'期望 {expect_t_before}/{expect_t_after}'
+                )
+            if tp.get('line') != expect_t_line or tp.get('lineRule') != expect_t_rule:
+                self.err(
+                    f'样式 {tsid} 行距为 {tp.get("line")}/{tp.get("lineRule")}，'
+                    f'期望 {expect_t_line}/{expect_t_rule}'
+                )
+
         # 确认 FigureImage 必须是 auto 行距防止裁切
         fi = self.resolve_style('FigureImage')
         if fi.get('lineRule') != 'auto':
